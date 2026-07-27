@@ -400,10 +400,12 @@
         <input type="text" id="cal-title" placeholder="Event" required>
         <input type="date" id="cal-date" required>
         <input type="time" id="cal-time" style="flex:0 0 110px;">
+        <input type="number" id="cal-duration" placeholder="Duration (min)" value="60" min="5" style="flex:0 0 110px;">
         <select id="cal-repeat"><option value="none">Doesn't repeat</option><option value="daily">Repeats daily</option><option value="weekly">Repeats weekly</option><option value="monthly">Repeats monthly</option></select>
         <input type="text" id="cal-notes" placeholder="Notes (optional)">
         <button type="submit">Add</button>
       </form>
+      <div class="form-hint" style="margin-bottom:12px;">Duration only applies if you set a start time &mdash; otherwise it's added as an all-day event.</div>
       <ul class="list" id="list-calendar"></ul>
     </section>
 
@@ -805,6 +807,7 @@ const db = getFirestore(fbApp);
           <span class="tag teal">${c.freq}</span>
           ${c.tag === 'room' ? '<span class="tag amber">Room</span>' : ''}
           ${c.due ? `<span>${overdue ? 'overdue ' : 'due '}${formatDate(c.due)}</span>` : ''}
+          ${c.due && !c.done ? `<a class="gcal-link" target="_blank" rel="noopener" href="${gcalQuickAddUrl(c.task, c.due, null, null, c.assignee ? 'Assigned to ' + c.assignee : '')}">Add to Google Calendar</a>` : ''}
         </div>
       </div>
       <button class="del" data-id="${c.id}" data-action="del-chore">&times;</button>`;
@@ -1453,10 +1456,30 @@ const db = getFirestore(fbApp);
   document.getElementById('form-calendar').addEventListener('submit', e => {
     e.preventDefault();
     const title = document.getElementById('cal-title').value.trim(); const date = document.getElementById('cal-date').value; if(!title || !date) return;
-    STORE.calendar.push({ id: uid(), title, date, time: document.getElementById('cal-time').value, notes: document.getElementById('cal-notes').value.trim(), repeat: document.getElementById('cal-repeat').value });
-    e.target.reset(); document.getElementById('cal-repeat').value = 'none';
+    STORE.calendar.push({ id: uid(), title, date, time: document.getElementById('cal-time').value, duration: parseInt(document.getElementById('cal-duration').value, 10) || 60, notes: document.getElementById('cal-notes').value.trim(), repeat: document.getElementById('cal-repeat').value });
+    e.target.reset(); document.getElementById('cal-repeat').value = 'none'; document.getElementById('cal-duration').value = 60;
     save('calendar', STORE.calendar); renderCalendar();
   });
+  function gcalQuickAddUrl(title, dateISO, timeStr, durationMin, details){
+    const encTitle = encodeURIComponent(title);
+    const encDetails = encodeURIComponent(details || '');
+    if(timeStr){
+      const [y,m,d] = dateISO.split('-').map(Number);
+      const [hh,mm] = timeStr.split(':').map(Number);
+      const start = new Date(y, m-1, d, hh, mm).getTime();
+      const end = start + (durationMin || 60) * 60000;
+      const fmt = ms => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, '');
+      return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encTitle + '&dates=' + fmt(start) + '/' + fmt(end) + '&details=' + encDetails;
+    }
+    // all-day event: end date is exclusive, so add one day
+    const [y,m,d] = dateISO.split('-').map(Number);
+    const startD = new Date(y, m-1, d);
+    const endD = new Date(y, m-1, d); endD.setDate(endD.getDate() + 1);
+    const pad = n => String(n).padStart(2,'0');
+    const fmtDate = dt => '' + dt.getFullYear() + pad(dt.getMonth()+1) + pad(dt.getDate());
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encTitle + '&dates=' + fmtDate(startD) + '/' + fmtDate(endD) + '&details=' + encDetails;
+  }
+  function gcalUrlForEvent(c){ return gcalQuickAddUrl(c.title, c.date, c.time, c.duration, c.notes); }
   function renderCalendar(){
     rollRecurringEvents();
     const list = document.getElementById('list-calendar'); const today = todayISO();
@@ -1469,7 +1492,12 @@ const db = getFirestore(fbApp);
         <span class="dot ${past ? 'grey' : 'amber'}"></span>
         <div class="item-body">
           <div class="item-title">${escapeHtml(c.title)}</div>
-          <div class="item-meta"><span class="tag blue">${formatDate(c.date)}${c.time ? ' &middot; ' + c.time : ''}</span>${c.repeat && c.repeat !== 'none' ? `<span class="tag teal">${c.repeat}</span>` : ''}${c.notes ? `<span>${escapeHtml(c.notes)}</span>` : ''}</div>
+          <div class="item-meta">
+            <span class="tag blue">${formatDate(c.date)}${c.time ? ' &middot; ' + c.time : ''}</span>
+            ${c.repeat && c.repeat !== 'none' ? `<span class="tag teal">${c.repeat}</span>` : ''}
+            ${c.notes ? `<span>${escapeHtml(c.notes)}</span>` : ''}
+            ${!past ? `<a class="gcal-link" target="_blank" rel="noopener" href="${gcalUrlForEvent(c)}">Add to Google Calendar</a>` : ''}
+          </div>
         </div>
         <button class="del" data-id="${c.id}" data-action="del-cal">&times;</button>`;
       list.appendChild(li);
