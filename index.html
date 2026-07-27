@@ -1226,7 +1226,7 @@ const db = getFirestore(fbApp);
   document.getElementById('form-clothes').addEventListener('submit', e => {
     e.preventDefault();
     const name = document.getElementById('cloth-name').value.trim(); if(!name) return;
-    STORE.clothes.push({ id: uid(), name, type: document.getElementById('cloth-type').value, qty: parseInt(document.getElementById('cloth-qty').value,10) || 1, clean:true, photo: clothPhotoData, trip:false });
+    STORE.clothes.push({ id: uid(), name, type: document.getElementById('cloth-type').value, qty: parseInt(document.getElementById('cloth-qty').value,10) || 1, dirtyCount:0, photo: clothPhotoData, trip:false });
     e.target.reset(); document.getElementById('cloth-qty').value = 1; clothPhotoData = null;
     document.getElementById('cloth-photo-preview').style.display = 'none';
     save('clothes', STORE.clothes); renderClothes();
@@ -1255,7 +1255,21 @@ const db = getFirestore(fbApp);
     wrap.innerHTML = options.map(o => `<button class="pill ${clothFilter === o ? 'active' : ''}" data-cloth-filter="${escapeHtml(o)}">${escapeHtml(TYPE_LABEL[o] || o)}</button>`).join('');
   }
   document.getElementById('cloth-filters').addEventListener('click', e => { if(e.target.dataset.clothFilter){ clothFilter = e.target.dataset.clothFilter; renderClothes(); } });
+  function normalizeClothesDirty(){
+    let changed = false;
+    STORE.clothes.forEach(c => {
+      if(c.dirtyCount === undefined){
+        c.dirtyCount = (c.clean === false) ? (c.qty || 1) : 0;
+        delete c.clean;
+        changed = true;
+      }
+      if(c.dirtyCount > c.qty){ c.dirtyCount = c.qty; changed = true; }
+      if(c.dirtyCount < 0){ c.dirtyCount = 0; changed = true; }
+    });
+    if(changed) save('clothes', STORE.clothes);
+  }
   function renderClothes(){
+    normalizeClothesDirty();
     renderClothFilters();
     const wrap = document.getElementById('clothes-items-wrap');
     wrap.innerHTML = '';
@@ -1271,9 +1285,10 @@ const db = getFirestore(fbApp);
         const h = document.createElement('div'); h.className = 'group-h'; h.textContent = TYPE_LABEL[type]; wrap.appendChild(h);
         const ul = document.createElement('ul'); ul.className = 'list';
         byType[type].forEach(c => {
+          const cleanCount = c.qty - c.dirtyCount;
           const li = document.createElement('li'); li.className = 'item';
           li.innerHTML = `
-            ${clothPackMode ? `<input type="checkbox" class="pack-check" data-id="${c.id}" ${clothSelected.has(c.id) ? 'checked' : ''}>` : `<span class="dot ${c.clean ? 'green' : 'red'}" data-id="${c.id}" data-action="toggle-clean"></span><span class="dot-label" data-id="${c.id}" data-action="toggle-clean">${c.clean ? 'Mark dirty' : 'Mark clean'}</span>`}
+            ${clothPackMode ? `<input type="checkbox" class="pack-check" data-id="${c.id}" ${clothSelected.has(c.id) ? 'checked' : ''}>` : ''}
             ${c.photo ? `<img class="thumb" src="${c.photo}">` : '<div class="thumb-ph">&#9633;</div>'}
             <div class="item-body">
               <div class="item-title">${escapeHtml(c.name)}</div>
@@ -1283,7 +1298,12 @@ const db = getFirestore(fbApp);
                   <span class="tag blue">qty ${c.qty}</span>
                   <button type="button" class="qty-btn" data-id="${c.id}" data-action="qty-inc">&plus;</button>
                 </span>
-                <span class="tag ${c.clean ? 'teal' : 'red'}">${c.clean ? 'Clean' : 'Dirty'}</span>
+                <span class="qty-stepper">
+                  <button type="button" class="qty-btn" data-id="${c.id}" data-action="dirty-dec" title="mark one clean">&minus;</button>
+                  <span class="tag ${c.dirtyCount > 0 ? 'red' : 'teal'}">${c.dirtyCount} dirty</span>
+                  <button type="button" class="qty-btn" data-id="${c.id}" data-action="dirty-inc" title="mark one dirty">&plus;</button>
+                </span>
+                <span class="tag teal">${cleanCount} clean</span>
                 <span class="tag clickable ${c.trip ? 'amber' : 'teal'}" data-id="${c.id}" data-action="toggle-trip">${c.trip ? 'Packed for trip' : 'Tag for trip'}</span>
               </div>
             </div>
@@ -1293,15 +1313,16 @@ const db = getFirestore(fbApp);
         wrap.appendChild(ul);
       });
     }
-    setBadge('clothes', STORE.clothes.filter(c => !c.clean).length);
+    setBadge('clothes', STORE.clothes.reduce((sum,c) => sum + c.dirtyCount, 0));
     renderLaundryItemSelect();
   }
   document.getElementById('clothes-items-wrap').addEventListener('click', e => {
     const t = e.target, id = t.dataset.id;
-    if(t.dataset.action === 'toggle-clean'){ const c = STORE.clothes.find(x => x.id === id); c.clean = !c.clean; save('clothes', STORE.clothes); renderClothes(); }
+    if(t.dataset.action === 'dirty-inc'){ const c = STORE.clothes.find(x => x.id === id); c.dirtyCount = Math.min(c.qty, c.dirtyCount + 1); save('clothes', STORE.clothes); renderClothes(); }
+    if(t.dataset.action === 'dirty-dec'){ const c = STORE.clothes.find(x => x.id === id); c.dirtyCount = Math.max(0, c.dirtyCount - 1); save('clothes', STORE.clothes); renderClothes(); }
     if(t.dataset.action === 'toggle-trip'){ const c = STORE.clothes.find(x => x.id === id); c.trip = !c.trip; save('clothes', STORE.clothes); renderClothes(); }
     if(t.dataset.action === 'qty-inc'){ const c = STORE.clothes.find(x => x.id === id); c.qty = (c.qty||1) + 1; save('clothes', STORE.clothes); renderClothes(); }
-    if(t.dataset.action === 'qty-dec'){ const c = STORE.clothes.find(x => x.id === id); c.qty = Math.max(1, (c.qty||1) - 1); save('clothes', STORE.clothes); renderClothes(); }
+    if(t.dataset.action === 'qty-dec'){ const c = STORE.clothes.find(x => x.id === id); c.qty = Math.max(1, (c.qty||1) - 1); if(c.dirtyCount > c.qty) c.dirtyCount = c.qty; save('clothes', STORE.clothes); renderClothes(); }
     if(t.dataset.action === 'del-cloth' && confirmDel('this item')){ STORE.clothes = STORE.clothes.filter(x => x.id !== id); save('clothes', STORE.clothes); renderClothes(); }
     if(t.classList.contains('pack-check')){ if(t.checked) clothSelected.add(id); else clothSelected.delete(id); }
   });
@@ -1310,7 +1331,7 @@ const db = getFirestore(fbApp);
   document.getElementById('btn-suggest-outfit').addEventListener('click', suggestOutfit);
   function pickRandom(arr){ return arr.length ? arr[Math.floor(Math.random() * arr.length)] : null; }
   function suggestOutfit(){
-    const clean = STORE.clothes.filter(c => c.clean);
+    const clean = STORE.clothes.filter(c => (c.qty - c.dirtyCount) > 0);
     const top = pickRandom(clean.filter(c => c.type === 'top'));
     const bottom = pickRandom(clean.filter(c => c.type === 'bottom'));
     const shoes = pickRandom(clean.filter(c => c.type === 'shoes'));
@@ -1328,17 +1349,29 @@ const db = getFirestore(fbApp);
   /* ================= CLOTHES: LAUNDRY ================= */
   function renderLaundryItemSelect(){
     const wrap = document.getElementById('laundry-items');
-    const dirty = STORE.clothes.filter(c => !c.clean);
+    const dirty = STORE.clothes.filter(c => c.dirtyCount > 0);
     wrap.innerHTML = dirty.length ? dirty.map(c => `
-      <label class="chk" style="width:100%; justify-content:flex-start;"><input type="checkbox" class="laundry-item-check" value="${c.id}"> ${escapeHtml(c.name)}</label>
+      <label class="chk" style="width:100%; justify-content:flex-start; gap:8px;">
+        <input type="checkbox" class="laundry-item-check" data-id="${c.id}">
+        <span style="flex:1 1 auto;">${escapeHtml(c.name)}</span>
+        <input type="number" class="laundry-item-qty" data-id="${c.id}" min="1" max="${c.dirtyCount}" value="${c.dirtyCount}" style="width:52px;">
+        <span style="font-size:10px; color:var(--ink-soft);">of ${c.dirtyCount} dirty</span>
+      </label>
     `).join('') : '<span class="empty-state" style="padding:2px 0;">no dirty items right now</span>';
   }
   document.getElementById('form-laundry').addEventListener('submit', e => {
     e.preventDefault();
     const duration = parseInt(document.getElementById('laundry-duration').value, 10) || 45;
     const start = Date.now();
-    const selectedIds = Array.from(document.querySelectorAll('.laundry-item-check:checked')).map(el => el.value);
-    STORE.laundry.unshift({ id: uid(), type: document.getElementById('laundry-type').value, machine: document.getElementById('laundry-machine').value.trim(), start, end: start + duration*60000, duration, itemIds: selectedIds, applied:false });
+    const itemQty = Array.from(document.querySelectorAll('.laundry-item-check:checked')).map(chk => {
+      const id = chk.dataset.id;
+      const qtyInput = document.querySelector('.laundry-item-qty[data-id="' + id + '"]');
+      const c = STORE.clothes.find(x => x.id === id);
+      const max = c ? c.dirtyCount : 999;
+      const qty = Math.min(max, Math.max(1, parseInt(qtyInput.value, 10) || 1));
+      return { id, qty };
+    });
+    STORE.laundry.unshift({ id: uid(), type: document.getElementById('laundry-type').value, machine: document.getElementById('laundry-machine').value.trim(), start, end: start + duration*60000, duration, itemQty, applied:false });
     e.target.reset(); document.getElementById('laundry-duration').value = 45;
     save('laundry', STORE.laundry); renderLaundry();
   });
@@ -1352,7 +1385,15 @@ const db = getFirestore(fbApp);
     const now = Date.now();
     let clothesChanged = false;
     STORE.laundry.forEach(l => {
-      if(!l.applied && now >= l.end){ (l.itemIds || []).forEach(id => { const c = STORE.clothes.find(x => x.id === id); if(c){ c.clean = true; clothesChanged = true; } }); l.applied = true; }
+      if(!l.applied && now >= l.end){
+        if(l.itemQty && l.itemQty.length){
+          l.itemQty.forEach(({id, qty}) => { const c = STORE.clothes.find(x => x.id === id); if(c){ c.dirtyCount = Math.max(0, c.dirtyCount - qty); clothesChanged = true; } });
+        } else if(l.itemIds && l.itemIds.length){
+          // legacy loads from before per-quantity tracking: treat as washing the whole stack
+          l.itemIds.forEach(id => { const c = STORE.clothes.find(x => x.id === id); if(c){ c.dirtyCount = 0; clothesChanged = true; } });
+        }
+        l.applied = true;
+      }
     });
     if(clothesChanged) save('clothes', STORE.clothes);
     save('laundry', STORE.laundry);
@@ -1361,6 +1402,7 @@ const db = getFirestore(fbApp);
     list.innerHTML = items.length ? '' : '<div class="empty-state">No loads logged — start one above.</div>';
     items.forEach(l => {
       const remaining = l.end - now, running = remaining > 0;
+      const itemCount = l.itemQty ? l.itemQty.reduce((s,x) => s + x.qty, 0) : (l.itemIds ? l.itemIds.length : 0);
       const li = document.createElement('li'); li.className = 'item' + (running ? '' : ' done');
       li.innerHTML = `
         <span class="dot ${running ? 'red' : 'green'}"></span>
@@ -1369,7 +1411,7 @@ const db = getFirestore(fbApp);
           <div class="item-meta">
             <span class="tag ${running ? 'red' : 'teal'}">${running ? 'running' : 'done'}</span>
             <span>${running ? formatCountdown(remaining) + ' left' : 'finished ' + timeAgo(now - l.end)}</span>
-            ${l.itemIds && l.itemIds.length ? `<span>${l.itemIds.length} item(s)</span>` : ''}
+            ${itemCount ? `<span>${itemCount} item(s)</span>` : ''}
             ${running ? `<a class="gcal-link" target="_blank" rel="noopener" href="${gcalUrl((l.type==='wash'?'Wash':'Dry') + ' done', l.start, l.end, 'Laundry load finishes')}">Add to Google Calendar</a>` : ''}
           </div>
         </div>
