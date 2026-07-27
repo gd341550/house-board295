@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>House Board</title>
+<link id="favicon" rel="icon" href="">
+<link id="apple-icon" rel="apple-touch-icon" href="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,900&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --paper: #FFFFFF; --paper-card: #FFFFFF; --paper-raised: #FBFAF8;
+    --ink: #241016; --ink-soft: #7C6469; --line: #E4DED4;
+    --maroon: #8A1538; --maroon-soft: #F1D8DE;
+    --gold: #AE8A3F; --gold-soft: #F1E7CC;
+    --teal: #3E7068; --teal-soft: #D8E7E2;
+    --red: #A23B3B; --red-soft: #EAD1CE;
+    --radius: 4px;
+    --shadow: 0 1px 0 rgba(36,16,22,0.06), 0 3px 10px rgba(36,16,22,0.06);
+  }
+  [data-theme="dark"]{
+    --paper: #1C1013; --paper-card: #241519; --paper-raised: #2C1A1F;
+    --ink: #F3E9EA; --ink-soft: #C2A9AE; --line: #4A2E34;
+    --maroon-soft: #3A1D26; --gold-soft: #3A2F1C; --teal-soft: #1F332E; --red-soft: #3A2323;
+    --shadow: 0 1px 0 rgba(0,0,0,0.2), 0 3px 14px rgba(0,0,0,0.35);
+  }
+  [data-theme="dark"]{ --maroon: #C4436B; --gold: #D4B76B; }
+  [data-profile="ponte"]{ --maroon: #05CFEF; --maroon-soft: #D3F6FC; --gold: #1B3A5C; --gold-soft: #DCE4EC; }
+  [data-theme="dark"][data-profile="ponte"]{ --maroon: #3FDDF5; --maroon-soft: #123542; --gold: #6E93B8; --gold-soft: #1C2A3A; }
+
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--paper); color:var(--ink); font-family:'Inter',sans-serif; -webkit-font-smoothing:antialiased; transition: background 0.2s ease, color 0.2s ease; }
+  .board{ max-width:1180px; margin:0 auto; padding:22px 24px 60px; }
+
+  .toolbar{ display:flex; justify-content:space-between; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+  .toolbar-group{ display:flex; gap:8px; flex-wrap:wrap; }
+  .tbtn{ font-family:'Oswald',sans-serif; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; background:var(--paper-raised); color:var(--ink-soft); border:1px solid var(--line); border-radius:var(--radius); padding:7px 11px; cursor:pointer; }
+  .tbtn:hover{ color:var(--ink); border-color:var(--maroon); }
+  .tbtn.primary{ background:var(--maroon); color:#fff; border-color:var(--maroon); }
+
+  .banner{ display:none; align-items:center; justify-content:space-between; gap:10px; background:var(--gold-soft); border:1px solid var(--line); border-radius:var(--radius); padding:10px 12px; margin-bottom:14px; font-size:12.5px; }
+  .banner.show{ display:flex; }
+  .banner .bactions{ display:flex; gap:8px; flex:0 0 auto; }
+
+  .masthead{ display:flex; align-items:center; gap:16px; border-bottom:3px solid var(--maroon); padding-bottom:16px; margin-bottom:16px; }
+  .crest{ flex:0 0 auto; width:66px; height:66px; border-radius:50%; background: var(--maroon); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; border:3px double #fff; box-shadow: 0 0 0 2px var(--maroon), var(--shadow); }
+  .crest .num{ font-family:'Oswald',sans-serif; font-weight:700; font-size:19px; line-height:1; }
+  .crest .word{ font-family:'Oswald',sans-serif; font-weight:600; font-size:7px; letter-spacing:0.14em; margin-top:3px; }
+  .masthead-mid{ flex:1 1 auto; min-width:0; }
+  .masthead-mid h1{ font-family:'Fraunces',serif; font-weight:800; font-size:32px; margin:0; line-height:1; letter-spacing:-0.01em; color:var(--ink); }
+  .clock{ font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--ink-soft); text-align:right; flex:0 0 auto; }
+  .clock .date{ display:block; font-size:10.5px; letter-spacing:0.06em; text-transform:uppercase; font-weight:600; color:var(--ink); margin-top:2px; }
+
+  .search-wrap{ position:relative; margin-bottom:16px; }
+  .search-input{ width:100%; font-family:'Inter',sans-serif; font-size:13.5px; padding:10px 12px; border:1px solid var(--line); border-radius:var(--radius); background:var(--paper-raised); color:var(--ink); }
+  .search-results{ position:absolute; top:calc(100% + 4px); left:0; right:0; background:var(--paper-raised); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); z-index:20; display:none; max-height:280px; overflow:auto; }
+  .search-results.show{ display:block; }
+  .sr-item{ padding:9px 12px; font-size:13px; cursor:pointer; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:8px; }
+  .sr-item:last-child{ border-bottom:none; }
+  .sr-item:hover{ background:var(--maroon-soft); }
+  .sr-tab{ font-family:'Oswald',sans-serif; font-size:10px; text-transform:uppercase; letter-spacing:0.05em; color:var(--maroon); flex:0 0 auto; }
+
+  .tabs{ display:flex; gap:6px; overflow-x:auto; }
+  .tab{ position:relative; flex:1 0 auto; font-family:'Oswald',sans-serif; font-size:12.5px; font-weight:600; letter-spacing:0.03em; text-transform:uppercase; color:var(--ink-soft); background:var(--paper); border:1px solid var(--line); border-bottom:none; border-radius:var(--radius) var(--radius) 0 0; padding:11px 12px 9px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; white-space:nowrap; }
+  .tab.active{ background:var(--paper-card); color:var(--ink); box-shadow:var(--shadow); border-bottom:2px solid var(--maroon); }
+  .tab .badge{ font-family:'IBM Plex Mono',monospace; font-size:10px; min-width:15px; height:15px; line-height:15px; text-align:center; border-radius:8px; background:var(--gold-soft); color:var(--ink); padding:0 4px; }
+  .tab .badge.empty{ display:none; }
+
+  .panels{ background:var(--paper-card); border:1px solid var(--line); border-radius:0 0 var(--radius) var(--radius); box-shadow:var(--shadow); padding:20px; min-height:340px; }
+  .panel{ display:none; } .panel.active{ display:block; }
+  .panel-head{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:6px; }
+  .panel-head h2{ font-family:'Fraunces',serif; font-weight:700; font-size:19px; margin:0; }
+  .panel-sub{ font-size:11.5px; color:var(--ink-soft); font-family:'Oswald',sans-serif; letter-spacing:0.02em; }
+
+  .subnav{ display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap; }
+  .pill{ font-family:'Oswald',sans-serif; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; background:var(--paper-raised); border:1px solid var(--line); color:var(--ink-soft); padding:6px 12px; border-radius:16px; cursor:pointer; }
+  .pill.active{ background:var(--maroon); color:#fff; border-color:var(--maroon); }
+  .subpanel{ display:none; } .subpanel.active{ display:block; }
+
+  .add-form{ display:flex; flex-wrap:wrap; gap:8px; background:var(--paper-raised); border:1px dashed var(--line); border-radius:var(--radius); padding:12px; margin-bottom:16px; }
+  .add-form input, .add-form select, .add-form textarea{ font-family:'Inter',sans-serif; font-size:13px; padding:8px 9px; border:1px solid var(--line); border-radius:var(--radius); background:var(--paper-raised); color:var(--ink); flex:1 1 120px; }
+  .add-form textarea{ flex:1 1 100%; min-height:56px; font-family:'IBM Plex Mono',monospace; font-size:12px; }
+  .add-form label.file-label{ flex:0 0 auto; font-family:'Oswald',sans-serif; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.03em; border:1px solid var(--line); border-radius:var(--radius); padding:8px 10px; cursor:pointer; color:var(--ink-soft); background:var(--paper-raised); }
+  .add-form input[type=file]{ display:none; }
+  .add-form button{ font-family:'Oswald',sans-serif; font-weight:600; font-size:12px; letter-spacing:0.03em; text-transform:uppercase; background:var(--maroon); color:#fff; border:none; border-radius:var(--radius); padding:9px 16px; cursor:pointer; flex:0 0 auto; }
+  .add-form button:hover{ opacity:0.88; }
+  .form-hint{ flex:1 1 100%; font-size:10.5px; color:var(--ink-soft); font-family:'Oswald',sans-serif; }
+
+  .list{ list-style:none; margin:0 0 18px; padding:0; display:flex; flex-direction:column; gap:8px; }
+  .item{ display:flex; align-items:flex-start; gap:10px; background:var(--paper-raised); border:1px solid var(--line); border-radius:var(--radius); padding:11px 12px; }
+  .item.done{ opacity:0.55; } .item.done .item-title{ text-decoration:line-through; }
+  .thumb{ width:42px; height:42px; border-radius:var(--radius); object-fit:cover; flex:0 0 auto; border:1px solid var(--line); }
+  .thumb-ph{ width:42px; height:42px; border-radius:var(--radius); flex:0 0 auto; border:1px dashed var(--line); display:flex; align-items:center; justify-content:center; font-size:15px; color:var(--ink-soft); }
+  .dot{ width:10px; height:10px; border-radius:50%; margin-top:5px; flex:0 0 auto; cursor:pointer; border:1px solid rgba(0,0,0,0.12); }
+  .dot-label{ font-family:'Oswald',sans-serif; font-size:9.5px; text-transform:uppercase; letter-spacing:0.03em; color:var(--ink-soft); cursor:pointer; flex:0 0 auto; margin-top:6px; margin-left:-4px; white-space:nowrap; }
+  .dot-label:hover{ color:var(--maroon); }
+  .dot.green{ background:var(--teal); } .dot.amber{ background:var(--gold); } .dot.red{ background:var(--red); } .dot.grey{ background:var(--line); } .dot.blue{ background:var(--maroon); }
+  .item-body{ flex:1 1 auto; min-width:0; }
+  .item-title{ font-weight:600; font-size:14px; margin-bottom:2px; }
+  .item-meta{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft); display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .tag{ font-family:'Oswald',sans-serif; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; padding:2px 7px; border-radius:10px; cursor:default; }
+  .tag.clickable{ cursor:pointer; }
+  .tag.blue{ background:var(--maroon-soft); color:var(--maroon); } .tag.amber{ background:var(--gold-soft); color:var(--gold); }
+  .tag.teal{ background:var(--teal-soft); color:var(--teal); } .tag.red{ background:var(--red-soft); color:var(--red); }
+  .qty-stepper{ display:inline-flex; align-items:center; gap:4px; }
+  .qty-btn{ width:18px; height:18px; line-height:16px; padding:0; border:1px solid var(--line); background:var(--paper-card); color:var(--ink-soft); border-radius:50%; cursor:pointer; font-size:12px; font-family:'Oswald',sans-serif; }
+  .qty-btn:hover{ color:var(--ink); border-color:var(--maroon); }
+  .star{ cursor:pointer; font-size:14px; color:var(--line); flex:0 0 auto; margin-top:2px; }
+  .star.on{ color:var(--gold); }
+  .del{ flex:0 0 auto; background:none; border:none; color:var(--ink-soft); cursor:pointer; font-size:16px; line-height:1; padding:2px 4px; }
+  .del:hover{ color:var(--red); }
+  .empty-state{ text-align:center; padding:36px 10px; color:var(--ink-soft); font-family:'Oswald',sans-serif; font-size:13px; }
+  .group-h{ font-family:'Oswald',sans-serif; font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:0.06em; color:var(--maroon); margin:16px 0 8px; }
+  .group-h:first-child{ margin-top:0; }
+  .pack-check{ margin-top:6px; flex:0 0 auto; width:15px; height:15px; }
+
+  .outfit-card{ display:flex; gap:14px; flex-wrap:wrap; background:var(--paper-raised); border:1px solid var(--line); border-radius:var(--radius); padding:16px; margin-bottom:14px; }
+  .outfit-slot{ text-align:center; flex:1 1 90px; }
+  .outfit-slot img, .outfit-slot .thumb-ph{ width:76px; height:76px; margin:0 auto 6px; }
+  .outfit-slot .lbl{ font-family:'Oswald',sans-serif; font-size:10px; text-transform:uppercase; letter-spacing:0.04em; color:var(--ink-soft); }
+  .outfit-slot .nm{ font-size:12.5px; font-weight:600; }
+
+  .info-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .info-field label{ display:block; font-family:'Oswald',sans-serif; font-size:10.5px; text-transform:uppercase; letter-spacing:0.05em; color:var(--ink-soft); margin-bottom:4px; }
+  .info-field input, .info-field textarea{ width:100%; font-family:'Inter',sans-serif; font-size:13px; padding:8px 9px; border:1px solid var(--line); border-radius:var(--radius); background:var(--paper-raised); color:var(--ink); }
+  .info-field{ margin-bottom:2px; } .info-field.wide{ grid-column:1 / -1; }
+  .pw-row{ display:flex; gap:6px; } .pw-row input{ flex:1; }
+  .pw-row button{ flex:0 0 auto; font-family:'Oswald',sans-serif; font-size:11px; font-weight:600; text-transform:uppercase; background:var(--paper-raised); border:1px solid var(--line); border-radius:var(--radius); padding:0 10px; cursor:pointer; color:var(--ink-soft); }
+  .save-row{ margin-top:14px; text-align:right; }
+  .save-row button{ font-family:'Oswald',sans-serif; font-weight:600; font-size:12px; letter-spacing:0.03em; text-transform:uppercase; background:var(--maroon); color:#fff; border:none; border-radius:var(--radius); padding:9px 18px; cursor:pointer; }
+  .saved-flash{ font-family:'Oswald',sans-serif; font-size:11px; color:var(--teal); margin-right:10px; opacity:0; transition:opacity 0.3s; }
+  .saved-flash.show{ opacity:1; }
+
+  .callout{ background:var(--gold-soft); border-radius:var(--radius); padding:10px 12px; font-size:12.5px; color:var(--ink); margin-bottom:14px; }
+
+  .day-card{ border:1px solid var(--line); border-radius:var(--radius); padding:12px; margin-bottom:10px; background:var(--paper-raised); }
+  .day-card h3{ font-family:'Oswald',sans-serif; font-size:13px; text-transform:uppercase; letter-spacing:0.05em; margin:0 0 8px; color:var(--maroon); }
+  .meal-row{ display:flex; align-items:flex-start; gap:8px; flex-wrap:wrap; padding:8px 0; border-top:1px solid var(--line); }
+  .meal-row:first-of-type{ border-top:none; }
+  .meal-row .meal-lbl{ font-family:'Oswald',sans-serif; font-size:11px; font-weight:600; text-transform:uppercase; width:78px; flex:0 0 78px; color:var(--ink-soft); padding-top:5px; }
+  .meal-row select{ flex:1 1 160px; font-size:12.5px; padding:6px 8px; border:1px solid var(--line); border-radius:var(--radius); background:var(--paper-card); color:var(--ink); }
+  .meal-row label.chk{ font-size:11px; font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:0.03em; color:var(--ink-soft); display:flex; align-items:center; gap:4px; flex:0 0 auto; padding-top:6px; }
+
+  .servings-row{ display:flex; align-items:center; gap:6px; font-family:'Oswald',sans-serif; font-size:11px; color:var(--ink-soft); }
+  .servings-row input{ width:48px; padding:3px 5px; border:1px solid var(--line); border-radius:var(--radius); font-size:12px; }
+
+  .gcal-link{ font-family:'Oswald',sans-serif; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:0.03em; color:var(--maroon); text-decoration:none; border-bottom:1px dotted var(--maroon); }
+
+  .login-gate{ position:fixed; inset:0; background:var(--paper); display:flex; align-items:center; justify-content:center; z-index:100; padding:20px; }
+  .login-card{ width:100%; max-width:320px; background:var(--paper-card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:28px 24px; text-align:center; }
+  .login-card h2{ font-family:'Fraunces',serif; font-weight:700; font-size:22px; margin:0 0 4px; }
+  .login-sub{ font-family:'Oswald',sans-serif; font-size:11.5px; color:var(--ink-soft); margin:0 0 18px; }
+  .login-card input{ width:100%; font-family:'Inter',sans-serif; font-size:13px; padding:10px 11px; border:1px solid var(--line); border-radius:var(--radius); background:var(--paper-raised); color:var(--ink); margin-bottom:10px; }
+  .login-card button{ width:100%; font-family:'Oswald',sans-serif; font-weight:600; font-size:12px; letter-spacing:0.03em; text-transform:uppercase; background:var(--maroon); color:#fff; border:none; border-radius:var(--radius); padding:11px 16px; cursor:pointer; }
+  .login-error{ color:var(--red); font-size:11.5px; font-family:'Oswald',sans-serif; margin-top:10px; min-height:14px; }
+
+  footer.note{ display:none; }
+
+  @media (max-width:520px){
+    .masthead-mid h1{ font-size:24px; } .crest{ width:52px; height:52px; } .crest .num{ font-size:15px; }
+    .tab{ padding:9px 9px 7px; font-size:11px; } .info-grid{ grid-template-columns:1fr; }
+    .add-form input, .add-form select{ flex:1 1 100%; } .meal-row select{ flex:1 1 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="login-gate" id="login-gate">
+  <form class="login-card" id="login-form">
+    <div class="crest" id="login-crest" style="margin:0 auto 14px;"></div>
+    <h2>House Board</h2>
+    <p class="login-sub">Sign in to sync across your devices.</p>
+    <input type="email" id="login-email" placeholder="Email" required autocomplete="username">
+    <input type="password" id="login-password" placeholder="Password" required autocomplete="current-password">
+    <button type="submit" id="login-submit">Sign In</button>
+    <div class="login-error" id="login-error"></div>
+  </form>
+</div>
+<div class="board" id="app-board" style="display:none;">
+
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <button class="tbtn primary" id="btn-switch-profile">Switch to Ponte Vedra</button>
+    </div>
+    <div class="toolbar-group">
+      <button class="tbtn" id="btn-dark">Dark Mode</button>
+      <button class="tbtn" id="btn-export">Export Backup</button>
+      <label class="tbtn" style="margin:0;">Import Backup<input type="file" id="input-import" accept=".json" style="display:none;"></label>
+      <button class="tbtn" id="btn-sign-out">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="banner" id="backup-banner">
+    <span id="backup-banner-text">It's been a while since your last backup.</span>
+    <div class="bactions">
+      <button class="tbtn primary" id="btn-banner-export">Export Backup</button>
+      <button class="tbtn" id="btn-banner-dismiss">Dismiss</button>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <div class="crest" id="crest"></div>
+    <div class="masthead-mid"><h1 id="house-title">295 Foster</h1></div>
+    <div class="clock"><span id="clock-time">--:--</span><span class="date" id="clock-date">---</span></div>
+  </header>
+
+  <div class="search-wrap">
+    <input type="text" class="search-input" id="search-input" placeholder="Search everything&hellip;">
+    <div class="search-results" id="search-results"></div>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="today">Today</button>
+    <button class="tab" data-tab="chores">Chores<span class="badge empty" id="badge-chores"></span></button>
+    <button class="tab" data-tab="food">Food<span class="badge empty" id="badge-food"></span></button>
+    <button class="tab" data-tab="room">Room<span class="badge empty" id="badge-room"></span></button>
+    <button class="tab" data-tab="clothes">Clothes<span class="badge empty" id="badge-clothes"></span></button>
+    <button class="tab" data-tab="calendar">Calendar<span class="badge empty" id="badge-calendar"></span></button>
+    <button class="tab" data-tab="maintenance">Maintenance<span class="badge empty" id="badge-maintenance"></span></button>
+    <button class="tab" data-tab="info">Info</button>
+  </nav>
+
+  <main class="panels">
+
+    <!-- ================= TODAY ================= -->
+    <section class="panel active" id="panel-today">
+      <div class="panel-head"><h2>Today</h2><div class="panel-sub" id="today-date"></div></div>
+      <button class="tbtn" id="btn-today-pdf" style="margin-bottom:14px;">Export today as PDF</button>
+      <div id="today-wrap"></div>
+    </section>
+
+    <!-- ================= CHORES ================= -->
+    <section class="panel" id="panel-chores">
+      <div class="panel-head"><h2>Chores</h2><div class="panel-sub">tap the dot to mark done</div></div>
+      <form class="add-form" id="form-chores">
+        <input type="text" id="chore-task" placeholder="Chore (e.g. take out recycling)" required>
+        <input type="text" id="chore-assignee" placeholder="Whose turn">
+        <select id="chore-freq">
+          <option value="one-time">One-time</option><option value="daily">Daily</option>
+          <option value="weekly" selected>Weekly</option><option value="monthly">Monthly</option>
+        </select>
+        <input type="date" id="chore-due">
+        <select id="chore-tag"><option value="">No area</option><option value="room">Room</option></select>
+        <button type="submit">Add</button>
+      </form>
+      <ul class="list" id="list-chores"></ul>
+    </section>
+
+    <!-- ================= FOOD ================= -->
+    <section class="panel" id="panel-food">
+      <div class="panel-head"><h2>Food</h2><div class="panel-sub">pantry, recipes, drinks &amp; meal planning</div></div>
+      <div class="subnav">
+        <button class="pill active" data-sub="food-shopping" data-group="food">Shopping List</button>
+        <button class="pill" data-sub="food-pantry" data-group="food">Pantry</button>
+        <button class="pill" data-sub="food-recipes" data-group="food">Recipes</button>
+        <button class="pill" data-sub="food-drinks" data-group="food">Drinks</button>
+        <button class="pill" data-sub="food-mealplan" data-group="food">Meal Plan</button>
+      </div>
+
+      <div class="subpanel active" id="food-shopping">
+        <form class="add-form" id="form-shopping">
+          <input type="text" id="shop-item" placeholder="Item" required>
+          <input type="text" id="shop-qty" placeholder="Qty (optional)" style="flex:0 0 90px;">
+          <select id="shop-category"><option value="produce">Produce</option><option value="pantry">Pantry</option><option value="dairy">Dairy</option><option value="household">Household</option><option value="other">Other</option></select>
+          <button type="submit">Add</button>
+        </form>
+        <div class="toolbar" style="justify-content:flex-start; margin-bottom:12px;">
+          <button class="tbtn" id="btn-add-lowstock">+ Add low-stock / expiring pantry items</button>
+          <button class="tbtn" id="btn-export-pdf">Export as PDF</button>
+        </div>
+        <ul class="list" id="list-shopping"></ul>
+      </div>
+
+      <div class="subpanel" id="food-pantry">
+        <form class="add-form" id="form-pantry">
+          <input type="text" id="pantry-item" placeholder="Item" required>
+          <input type="text" id="pantry-qty" placeholder="Qty" style="flex:0 0 80px;">
+          <select id="pantry-unit"><option value="">unit</option><option>g</option><option>kg</option><option>ml</option><option>l</option><option>oz</option><option>lb</option><option>cup</option><option>tbsp</option><option>tsp</option><option>ct</option></select>
+          <input type="date" id="pantry-expires" title="Expires on">
+          <button type="submit">Add</button>
+        </form>
+        <div class="form-hint" style="margin-bottom:12px;">Tap the dot to flag low stock. Items expiring within 3 days are flagged automatically.</div>
+        <ul class="list" id="list-pantry"></ul>
+      </div>
+
+      <div class="subpanel" id="food-recipes">
+        <input type="text" class="search-input" id="recipe-search" placeholder="Search recipes by name, tag, or ingredient&hellip;" style="margin-bottom:12px;">
+        <form class="add-form" id="form-recipe">
+          <input type="text" id="recipe-name" placeholder="Recipe name" required style="flex:1 1 200px;">
+          <input type="text" id="recipe-tags" placeholder="Tags, comma separated" style="flex:1 1 160px;">
+          <input type="number" id="recipe-servings" placeholder="Servings" value="4" min="1" style="flex:0 0 90px;">
+          <textarea id="recipe-ingredients" placeholder="One ingredient per line: item, qty, unit&#10;e.g. chicken breast, 1, lb&#10;rice, 2, cup"></textarea>
+          <div class="form-hint">Ingredient quantities are for the servings count above. Format each line: item, quantity, unit</div>
+          <button type="submit">Save recipe</button>
+        </form>
+        <button class="tbtn" id="btn-gen-list" style="margin-bottom:12px;">Generate shopping list from selected recipes</button>
+        <ul class="list" id="list-recipes"></ul>
+      </div>
+
+      <div class="subpanel" id="food-drinks">
+        <input type="text" class="search-input" id="drink-search" placeholder="Search drinks by name, tag, or ingredient&hellip;" style="margin-bottom:12px;">
+        <form class="add-form" id="form-drink">
+          <input type="text" id="drink-name" placeholder="Drink name" required style="flex:1 1 200px;">
+          <input type="text" id="drink-tags" placeholder="Tags, comma separated" style="flex:1 1 160px;">
+          <input type="number" id="drink-servings" placeholder="Servings" value="1" min="1" style="flex:0 0 90px;">
+          <textarea id="drink-ingredients" placeholder="One ingredient per line: item, qty, unit"></textarea>
+          <div class="form-hint">Ingredient quantities are for the servings count above. Format each line: item, quantity, unit</div>
+          <button type="submit">Save drink</button>
+        </form>
+        <button class="tbtn" id="btn-gen-list-drinks" style="margin-bottom:12px;">Generate shopping list from selected drinks</button>
+        <ul class="list" id="list-drinks"></ul>
+      </div>
+
+      <div class="subpanel" id="food-mealplan">
+        <div class="callout">Assign one or more recipes to each meal (e.g. eggs + bacon + toast for breakfast), or mark it "On campus" / "Leftovers" to skip it entirely when generating your shopping list.</div>
+        <div id="mealplan-wrap"></div>
+        <button class="tbtn" id="btn-gen-list-mealplan">Generate shopping list from this week's plan</button>
+      </div>
+    </section>
+
+    <!-- ================= ROOM ================= -->
+    <section class="panel" id="panel-room">
+      <div class="panel-head"><h2>Room</h2><div class="panel-sub">your inventory catalogue</div></div>
+      <form class="add-form" id="form-room">
+        <input type="text" id="room-name" placeholder="Item name" required>
+        <input type="text" id="room-category" list="room-categories" placeholder="Category">
+        <datalist id="room-categories"><option value="Furniture"><option value="Electronics"><option value="Decor"><option value="Supplies"><option value="Other"></datalist>
+        <input type="number" id="room-qty" placeholder="Qty" value="1" min="1" style="flex:0 0 70px;">
+        <label class="file-label">Add photo<input type="file" id="room-photo" accept="image/*"></label>
+        <img id="room-photo-preview" class="thumb" style="display:none;">
+        <button type="submit">Add item</button>
+      </form>
+      <div class="toolbar" style="justify-content:flex-start; margin-bottom:12px;">
+        <button class="tbtn" id="btn-room-pack">Select items to move</button>
+        <button class="tbtn" id="btn-room-move" style="display:none;">Move selected</button>
+        <button class="tbtn" id="btn-room-return-trip">Return all from trip</button>
+      </div>
+      <div class="subnav" id="room-filters"></div>
+      <div id="room-items-wrap"></div>
+      <div class="group-h">Room Chores</div>
+      <ul class="list" id="list-room-chores"></ul>
+    </section>
+
+    <!-- ================= CLOTHES ================= -->
+    <section class="panel" id="panel-clothes">
+      <div class="panel-head"><h2>Clothes</h2><div class="panel-sub">wardrobe, outfits &amp; laundry</div></div>
+      <div class="subnav">
+        <button class="pill active" data-sub="clothes-wardrobe" data-group="clothes">Wardrobe</button>
+        <button class="pill" data-sub="clothes-outfits" data-group="clothes">Outfit Ideas</button>
+        <button class="pill" data-sub="clothes-laundry" data-group="clothes">Laundry</button>
+      </div>
+
+      <div class="subpanel active" id="clothes-wardrobe">
+        <form class="add-form" id="form-clothes">
+          <input type="text" id="cloth-name" placeholder="Item name" required>
+          <select id="cloth-type">
+            <option value="top">Top</option><option value="bottom">Bottom</option><option value="shoes">Shoes</option>
+            <option value="outerwear">Outerwear</option><option value="accessory">Accessory</option><option value="bedding">Bedding / sheets</option>
+          </select>
+          <input type="number" id="cloth-qty" placeholder="Qty" value="1" min="1" style="flex:0 0 70px;">
+          <label class="file-label">Add photo<input type="file" id="cloth-photo" accept="image/*"></label>
+          <img id="cloth-photo-preview" class="thumb" style="display:none;">
+          <button type="submit">Add item</button>
+        </form>
+        <div class="form-hint" style="margin-bottom:8px;">Tap the dot to toggle clean / dirty.</div>
+        <div class="toolbar" style="justify-content:flex-start; margin-bottom:12px;">
+          <button class="tbtn" id="btn-cloth-pack">Select items to move</button>
+          <button class="tbtn" id="btn-cloth-move" style="display:none;">Move selected</button>
+          <button class="tbtn" id="btn-cloth-return-trip">Return all from trip</button>
+        </div>
+        <div class="subnav" id="cloth-filters"></div>
+        <div id="clothes-items-wrap"></div>
+      </div>
+
+      <div class="subpanel" id="clothes-outfits">
+        <button class="tbtn" id="btn-suggest-outfit" style="margin-bottom:14px;">Suggest an outfit</button>
+        <div id="outfit-result"></div>
+      </div>
+
+      <div class="subpanel" id="clothes-laundry">
+        <div class="callout" id="laundry-pattern"></div>
+        <form class="add-form" id="form-laundry">
+          <select id="laundry-type"><option value="wash">Wash</option><option value="dry">Dry</option></select>
+          <input type="text" id="laundry-machine" placeholder="Machine (e.g. Washer 2)" style="flex:0 0 140px;">
+          <input type="number" id="laundry-duration" placeholder="Minutes" value="45" min="1" style="flex:0 0 90px;">
+          <div id="laundry-items" style="flex:1 1 100%; display:flex; flex-direction:column; gap:4px;"></div>
+          <div class="form-hint">Check off the dirty items included in this load &mdash; they'll flip to clean when the timer ends.</div>
+          <button type="submit">Start load</button>
+        </form>
+        <ul class="list" id="list-laundry"></ul>
+      </div>
+    </section>
+
+    <!-- ================= CALENDAR ================= -->
+    <section class="panel" id="panel-calendar">
+      <div class="panel-head"><h2>Calendar</h2><div class="panel-sub">upcoming first</div></div>
+      <form class="add-form" id="form-calendar">
+        <input type="text" id="cal-title" placeholder="Event" required>
+        <input type="date" id="cal-date" required>
+        <input type="time" id="cal-time" style="flex:0 0 110px;">
+        <select id="cal-repeat"><option value="none">Doesn't repeat</option><option value="daily">Repeats daily</option><option value="weekly">Repeats weekly</option><option value="monthly">Repeats monthly</option></select>
+        <input type="text" id="cal-notes" placeholder="Notes (optional)">
+        <button type="submit">Add</button>
+      </form>
+      <ul class="list" id="list-calendar"></ul>
+    </section>
+
+    <!-- ================= MAINTENANCE ================= -->
+    <section class="panel" id="panel-maintenance">
+      <div class="panel-head"><h2>Maintenance</h2><div class="panel-sub">tap the dot to cycle status</div></div>
+      <form class="add-form" id="form-maintenance">
+        <input type="text" id="maint-title" placeholder="What's broken / needs fixing" required>
+        <input type="text" id="maint-room" placeholder="Room / area" style="flex:0 0 130px;">
+        <input type="text" id="maint-notes" placeholder="Notes (optional)">
+        <button type="submit">Add</button>
+      </form>
+      <ul class="list" id="list-maintenance"></ul>
+    </section>
+
+    <!-- ================= INFO ================= -->
+    <section class="panel" id="panel-info">
+      <div class="panel-head"><h2>House Info</h2><div class="panel-sub">quick reference</div></div>
+      <div class="info-grid">
+        <div class="info-field"><label>Wifi network</label><input type="text" id="info-wifi"></div>
+        <div class="info-field"><label>Wifi password</label><div class="pw-row"><input type="password" id="info-wifi-pw"><button type="button" id="btn-toggle-pw">Show</button></div></div>
+        <div class="info-field"><label>Landlord / property manager</label><input type="text" id="info-landlord"></div>
+        <div class="info-field"><label>Landlord contact</label><input type="text" id="info-landlord-contact"></div>
+        <div class="info-field"><label>Trash day</label><input type="text" id="info-trash"></div>
+        <div class="info-field"><label>Recycling day</label><input type="text" id="info-recycling"></div>
+        <div class="info-field wide"><label>Other notes</label><textarea id="info-notes" rows="3"></textarea></div>
+      </div>
+      <div class="save-row"><span class="saved-flash" id="info-saved">Saved</span><button type="button" id="btn-save-info">Save</button></div>
+
+      <div class="group-h" style="margin-top:24px;">Streaming &amp; Subscriptions</div>
+      <form class="add-form" id="form-account">
+        <input type="text" id="acct-service" placeholder="Service (e.g. Netflix)" required>
+        <input type="text" id="acct-login" placeholder="Login / email">
+        <input type="password" id="acct-password" placeholder="Password">
+        <input type="text" id="acct-notes" placeholder="Notes (optional)">
+        <button type="submit">Add</button>
+      </form>
+      <ul class="list" id="list-accounts"></ul>
+    </section>
+
+  </main>
+
+  <footer class="note">House Board</footer>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCkCuGOe1pDQ8-gpRCpR7SsTQB1x261j_c",
+  authDomain: "foster-2a5a3.firebaseapp.com",
+  projectId: "foster-2a5a3",
+  storageBucket: "foster-2a5a3.firebasestorage.app",
+  messagingSenderId: "830763007021",
+  appId: "1:830763007021:web:d68dd4db8d77432ad4cca4"
+};
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+const db = getFirestore(fbApp);
+
+(function(){
+  "use strict";
+
+  /* ================= PROFILES ================= */
+  const PROFILE_META = {
+    foster: { name:'295 Foster', crest:'text' },
+    ponte: { name:'Ponte Vedra', crest:'seahorse' }
+  };
+  let PROFILE = localStorage.getItem('hb_profile') || 'foster';
+  function otherProfile(){ return PROFILE === 'foster' ? 'ponte' : 'foster'; }
+
+  const KEYS = ['chores','pantry','shopping','recipes','drinks','room','clothes','laundry','calendar','maintenance','accounts'];
+  const SHARED_KEYS = ['recipes','drinks'];
+  const PROFILE_KEYS = KEYS.filter(k => !SHARED_KEYS.includes(k));
+  const STORE = {};
+  KEYS.forEach(k => STORE[k] = []);
+  let INFO = { wifi:'', wifipw:'', landlord:'', landlordContact:'', trash:'', recycling:'', notes:'' };
+  let SETTINGS = { dark:false };
+  let MEALPLAN = null;
+  const DAY_NAMES = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  const MEALS = ['breakfast','lunch','dinner'];
+
+  function defaultMealplan(){
+    return DAY_NAMES.map(d => ({
+      day: d,
+      breakfast: { recipeIds:[], onCampus:false, leftovers:false },
+      lunch: { recipeIds:[], onCampus:false, leftovers:false },
+      dinner: { recipeIds:[], onCampus:false, leftovers:false }
+    }));
+  }
+
+  let CLOUD_UID = null;
+  const CACHE = {};
+
+  function docIdList(){
+    const ids = [];
+    ['foster','ponte'].forEach(p => { PROFILE_KEYS.forEach(k => ids.push('hb_' + p + '_' + k)); ids.push('hb_' + p + '_info', 'hb_' + p + '_mealplan'); });
+    SHARED_KEYS.forEach(k => ids.push('hb_shared_' + k));
+    ids.push('hb_settings');
+    return ids;
+  }
+
+  function rawLoad(storageKey, isArray){
+    const v = CACHE[storageKey];
+    if(v === undefined || v === null) return isArray ? [] : null;
+    return v;
+  }
+  function rawSave(storageKey, val){
+    CACHE[storageKey] = val;
+    if(!CLOUD_UID) return;
+    setDoc(doc(db, 'users', CLOUD_UID, 'store', storageKey), { value: val, updatedAt: Date.now() })
+      .catch(e => { console.error('sync failed', storageKey, e); });
+  }
+  function load(key){ return SHARED_KEYS.includes(key) ? rawLoad('hb_shared_' + key, true) : rawLoad('hb_' + PROFILE + '_' + key, true); }
+  function save(key, val){ STORE[key] = val; if(SHARED_KEYS.includes(key)){ rawSave('hb_shared_' + key, val); return; } rawSave('hb_' + PROFILE + '_' + key, val); }
+  function loadForProfile(profile, key){ return rawLoad('hb_' + profile + '_' + key, true); }
+  function saveForProfile(profile, key, val){ rawSave('hb_' + profile + '_' + key, val); }
+
+  async function fetchAllDocs(uid){
+    const ids = docIdList();
+    const results = await Promise.all(ids.map(async id => {
+      try{
+        const snap = await getDoc(doc(db, 'users', uid, 'store', id));
+        return [id, snap.exists() ? snap.data().value : null];
+      }catch(e){ console.error('fetch failed', id, e); return [id, null]; }
+    }));
+    results.forEach(([id, val]) => { if(val !== null && val !== undefined) CACHE[id] = val; });
+  }
+
+  async function migrateLocalStorageIfEmpty(uid){
+    const flagRef = doc(db, 'users', uid, 'store', 'hb_migratedToCloud');
+    let already = false;
+    try{ const flagSnap = await getDoc(flagRef); already = flagSnap.exists(); }catch(e){}
+    if(already) return;
+    const writes = [];
+    const ids = docIdList();
+    ids.forEach(key => {
+      let raw = localStorage.getItem(key);
+      // fall back to legacy pre-profile flat keys for foster
+      if(!raw && key.startsWith('hb_foster_')) raw = localStorage.getItem('hb_' + key.slice('hb_foster_'.length));
+      if(raw){
+        try{ const val = JSON.parse(raw); CACHE[key] = val; writes.push(setDoc(doc(db, 'users', uid, 'store', key), { value: val, updatedAt: Date.now() })); }catch(e){}
+      }
+    });
+    // merge any separately-saved per-profile recipes/drinks into the shared list as a one-time fallback
+    SHARED_KEYS.forEach(k => {
+      if(!CACHE['hb_shared_' + k]){
+        const fosterList = (() => { try{ return JSON.parse(localStorage.getItem('hb_foster_' + k) || '[]'); }catch(e){ return []; } })();
+        const ponteList = (() => { try{ return JSON.parse(localStorage.getItem('hb_ponte_' + k) || '[]'); }catch(e){ return []; } })();
+        if(fosterList.length || ponteList.length){
+          const merged = [...fosterList]; const seen = new Set(fosterList.map(x => x.id));
+          ponteList.forEach(item => { if(!seen.has(item.id)) merged.push(item); });
+          CACHE['hb_shared_' + k] = merged;
+          writes.push(setDoc(doc(db, 'users', uid, 'store', 'hb_shared_' + k), { value: merged, updatedAt: Date.now() }));
+        }
+      }
+    });
+    writes.push(setDoc(flagRef, { done: true, at: Date.now() }));
+    try{ await Promise.all(writes); }catch(e){ console.error('migration write failed', e); }
+  }
+
+  function attachLiveSync(uid){
+    docIdList().forEach(id => {
+      onSnapshot(doc(db, 'users', uid, 'store', id), snap => {
+        if(!snap.exists()) return;
+        const val = snap.data().value;
+        if(JSON.stringify(CACHE[id]) === JSON.stringify(val)) return;
+        CACHE[id] = val;
+        loadAll(); renderAll();
+      });
+    });
+  }
+
+  function loadAll(){
+    KEYS.forEach(k => STORE[k] = load(k) || []);
+    INFO = Object.assign({ wifi:'', wifipw:'', landlord:'', landlordContact:'', trash:'', recycling:'', notes:'' }, rawLoad('hb_' + PROFILE + '_info', false) || {});
+    SETTINGS = Object.assign(SETTINGS, rawLoad('hb_settings', false) || {});
+    MEALPLAN = rawLoad('hb_' + PROFILE + '_mealplan', false) || defaultMealplan();
+    if(!Array.isArray(MEALPLAN) || MEALPLAN.length !== 7) MEALPLAN = defaultMealplan();
+  }
+
+  function confirmDel(label){ return confirm('Delete ' + (label || 'this item') + '? This can\'t be undone.'); }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function escapeHtml(str){ const d = document.createElement('div'); d.textContent = str || ''; return d.innerHTML; }
+  function formatDate(iso){ if(!iso) return ''; const [y,m,d] = iso.split('-').map(Number); return new Date(y, m-1, d).toLocaleDateString([], {month:'short', day:'numeric'}); }
+  function todayISO(){ return new Date().toISOString().slice(0,10); }
+  function daysUntil(iso){ if(!iso) return null; const [y,m,d] = iso.split('-').map(Number); const target = new Date(y,m-1,d); const now = new Date(); now.setHours(0,0,0,0); return Math.round((target-now)/86400000); }
+
+  /* ================= FAVICON / CREST ================= */
+  function seahorseSVG(fg, dark){
+    return `<svg viewBox="0 0 40 40" width="36" height="36" xmlns="http://www.w3.org/2000/svg">
+      <path d="M20 4 C26 4 28 9 26 13 C30 15 31 20 28 24 C31 26 30 31 26 33 C24 35 21 35 19 33 C15 33 12 30 13 26 C10 24 10 20 13 18 C11 15 12 10 16 7 C17 5 19 4 20 4 Z" fill="${fg}"/>
+      <circle cx="21" cy="10" r="1.4" fill="${dark}"/>
+      <path d="M18 6 L16 3 M21 5 L20 2 M24 6 L25 3" stroke="${dark}" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+      <path d="M14 26 C10 27 9 31 12 34 C14 36 17 35 17 33" stroke="${dark}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    </svg>`;
+  }
+  function renderCrest(){
+    const crest = document.getElementById('crest');
+    if(PROFILE === 'ponte'){
+      crest.innerHTML = seahorseSVG('#E8C55A', '#1B3A5C');
+    } else {
+      crest.innerHTML = '<span class="num">295</span><span class="word">FOSTER</span>';
+    }
+    document.getElementById('house-title').textContent = PROFILE_META[PROFILE].name;
+    document.getElementById('btn-switch-profile').textContent = 'Switch to ' + PROFILE_META[otherProfile()].name;
+    setFavicon();
+  }
+  document.getElementById('login-crest').innerHTML = '<span class="num">295</span><span class="word">FOSTER</span>';
+  function setFavicon(){
+    const color = PROFILE === 'ponte' ? '%2305CFEF' : '%238A1538';
+    const svg = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="' + (PROFILE==='ponte'?'#05CFEF':'#8A1538') + '"/></svg>')}`;
+    document.getElementById('favicon').href = svg;
+    document.getElementById('apple-icon').href = svg;
+  }
+
+  /* ================= IMAGE COMPRESSION ================= */
+  function fileToCompressedDataURL(file, maxDim, quality){
+    maxDim = maxDim || 360; quality = quality || 0.6;
+    return new Promise((resolve, reject) => {
+      const img = new Image(); const reader = new FileReader();
+      reader.onload = e => { img.onload = () => {
+        let w = img.width, h = img.height;
+        if(w > h && w > maxDim){ h = Math.round(h * maxDim / w); w = maxDim; }
+        else if(h > maxDim){ w = Math.round(w * maxDim / h); h = maxDim; }
+        const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      }; img.onerror = reject; img.src = e.target.result; };
+      reader.onerror = reject; reader.readAsDataURL(file);
+    });
+  }
+
+  /* ================= TABS ================= */
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('panel-' + t.dataset.tab).classList.add('active');
+  }));
+  document.querySelectorAll('.pill[data-group]').forEach(p => p.addEventListener('click', () => {
+    const group = p.dataset.group;
+    document.querySelectorAll('.pill[data-group="' + group + '"]').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.subpanel').forEach(sp => { if(sp.id.startsWith(group + '-')) sp.classList.remove('active'); });
+    p.classList.add('active');
+    document.getElementById(p.dataset.sub).classList.add('active');
+  }));
+  function setBadge(id, count){ const el = document.getElementById('badge-' + id); if(!el) return; el.textContent = count > 0 ? count : ''; el.classList.toggle('empty', count === 0); }
+
+  /* ================= CLOCK ================= */
+  function tickClock(){
+    const now = new Date();
+    document.getElementById('clock-time').textContent = now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    document.getElementById('clock-date').textContent = now.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'});
+  }
+  tickClock(); setInterval(tickClock, 15000);
+
+  /* ================= DARK MODE ================= */
+  function applyTheme(){
+    document.documentElement.setAttribute('data-theme', SETTINGS.dark ? 'dark' : 'light');
+    document.getElementById('btn-dark').textContent = SETTINGS.dark ? 'Light Mode' : 'Dark Mode';
+  }
+  document.getElementById('btn-dark').addEventListener('click', () => { SETTINGS.dark = !SETTINGS.dark; rawSave('hb_settings', SETTINGS); applyTheme(); });
+
+  /* ================= PROFILE SWITCH ================= */
+  document.getElementById('btn-switch-profile').addEventListener('click', () => {
+    PROFILE = otherProfile();
+    localStorage.setItem('hb_profile', PROFILE);
+    document.documentElement.setAttribute('data-profile', PROFILE);
+    loadAll(); renderCrest(); renderAll();
+  });
+
+  /* ================= EXPORT / IMPORT (both profiles) ================= */
+  function dumpProfile(profile){
+    const dump = {};
+    PROFILE_KEYS.forEach(k => dump[k] = loadForProfile(profile, k) || []);
+    dump.info = rawLoad('hb_' + profile + '_info', false) || {};
+    dump.mealplan = rawLoad('hb_' + profile + '_mealplan', false) || defaultMealplan();
+    return dump;
+  }
+  document.getElementById('btn-export').addEventListener('click', doExport);
+  document.getElementById('btn-banner-export').addEventListener('click', doExport);
+  function doExport(){
+    const out = {
+      profiles: { foster: dumpProfile('foster'), ponte: dumpProfile('ponte') },
+      shared: { recipes: rawLoad('hb_shared_recipes', true), drinks: rawLoad('hb_shared_drinks', true) },
+      settings: SETTINGS, exportedAt: new Date().toISOString()
+    };
+    const blob = new Blob([JSON.stringify(out, null, 2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'house-board-backup-' + todayISO() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    localStorage.setItem('hb_lastBackup', String(Date.now()));
+    hideBanner();
+  }
+  document.getElementById('input-import').addEventListener('change', e => {
+    const file = e.target.files[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try{
+        const data = JSON.parse(ev.target.result);
+        if(data.profiles){
+          Object.keys(data.profiles).forEach(profile => {
+            const pd = data.profiles[profile];
+            PROFILE_KEYS.forEach(k => { if(pd[k]) saveForProfile(profile, k, pd[k]); });
+            if(pd.info) rawSave('hb_' + profile + '_info', pd.info);
+            if(pd.mealplan) rawSave('hb_' + profile + '_mealplan', pd.mealplan);
+          });
+          if(data.shared){
+            if(data.shared.recipes) rawSave('hb_shared_recipes', data.shared.recipes);
+            if(data.shared.drinks) rawSave('hb_shared_drinks', data.shared.drinks);
+          } else {
+            const fp = data.profiles.foster;
+            if(fp && fp.recipes) rawSave('hb_shared_recipes', fp.recipes);
+            if(fp && fp.drinks) rawSave('hb_shared_drinks', fp.drinks);
+          }
+        } else {
+          // legacy single-profile backup -> treat as foster
+          PROFILE_KEYS.forEach(k => { if(data[k]) saveForProfile('foster', k, data[k]); });
+          if(data.recipes) rawSave('hb_shared_recipes', data.recipes);
+          if(data.drinks) rawSave('hb_shared_drinks', data.drinks);
+          if(data.info) rawSave('hb_foster_info', data.info);
+          if(data.mealplan) rawSave('hb_foster_mealplan', data.mealplan);
+        }
+        if(data.settings) rawSave('hb_settings', data.settings);
+        alert('Backup imported — reloading.');
+        location.reload();
+      }catch(err){ alert('That file could not be read as a backup.'); }
+    };
+    reader.readAsText(file);
+  });
+
+  /* ================= BACKUP REMINDER ================= */
+  function checkBackupBanner(){
+    if(!localStorage.getItem('hb_firstUse')) localStorage.setItem('hb_firstUse', String(Date.now()));
+    const last = parseInt(localStorage.getItem('hb_lastBackup') || '0', 10);
+    const firstUse = parseInt(localStorage.getItem('hb_firstUse') || String(Date.now()), 10);
+    const dismissed = parseInt(localStorage.getItem('hb_backupDismissed') || '0', 10);
+    const now = Date.now();
+    const days = ms => Math.floor(ms / 86400000);
+    let due = false, text = '';
+    if(last){
+      if(days(now - last) >= 14 && days(now - dismissed) >= 3){ due = true; text = "It's been " + days(now-last) + " days since your last backup — worth exporting a fresh one."; }
+    } else {
+      if(days(now - firstUse) >= 7 && days(now - dismissed) >= 3){ due = true; text = "You haven't exported a backup yet — since your data lives only in this browser, it's a good idea to export one."; }
+    }
+    document.getElementById('backup-banner-text').textContent = text;
+    document.getElementById('backup-banner').classList.toggle('show', due);
+  }
+  function hideBanner(){ document.getElementById('backup-banner').classList.remove('show'); }
+  document.getElementById('btn-banner-dismiss').addEventListener('click', () => { localStorage.setItem('hb_backupDismissed', String(Date.now())); hideBanner(); });
+
+  /* ================= SEARCH ================= */
+  const searchInput = document.getElementById('search-input');
+  const searchResults = document.getElementById('search-results');
+  searchInput.addEventListener('input', () => {
+    const q = searchInput.value.trim().toLowerCase();
+    if(q.length < 2){ searchResults.classList.remove('show'); return; }
+    const hits = [];
+    STORE.chores.forEach(c => { if(c.task.toLowerCase().includes(q)) hits.push({label:c.task, tab:'chores', sub:null}); });
+    STORE.pantry.forEach(p => { if(p.item.toLowerCase().includes(q)) hits.push({label:p.item, tab:'food', sub:'food-pantry'}); });
+    STORE.shopping.forEach(s => { if(s.item.toLowerCase().includes(q)) hits.push({label:s.item, tab:'food', sub:'food-shopping'}); });
+    STORE.recipes.forEach(r => { if(r.name.toLowerCase().includes(q)) hits.push({label:r.name, tab:'food', sub:'food-recipes'}); });
+    STORE.drinks.forEach(r => { if(r.name.toLowerCase().includes(q)) hits.push({label:r.name, tab:'food', sub:'food-drinks'}); });
+    STORE.room.forEach(r => { if(r.name.toLowerCase().includes(q)) hits.push({label:r.name, tab:'room', sub:null}); });
+    STORE.clothes.forEach(c => { if(c.name.toLowerCase().includes(q)) hits.push({label:c.name, tab:'clothes', sub:'clothes-wardrobe'}); });
+    STORE.calendar.forEach(c => { if(c.title.toLowerCase().includes(q)) hits.push({label:c.title, tab:'calendar', sub:null}); });
+    STORE.maintenance.forEach(m => { if(m.title.toLowerCase().includes(q)) hits.push({label:m.title, tab:'maintenance', sub:null}); });
+    searchResults.innerHTML = '';
+    if(hits.length === 0){ searchResults.innerHTML = '<div class="sr-item">No matches</div>'; }
+    else {
+      hits.slice(0,10).forEach(h => {
+        const div = document.createElement('div'); div.className = 'sr-item';
+        div.innerHTML = '<span>' + escapeHtml(h.label) + '</span><span class="sr-tab">' + h.tab + '</span>';
+        div.addEventListener('click', () => {
+          document.querySelector('.tab[data-tab="' + h.tab + '"]').click();
+          if(h.sub) document.querySelector('.pill[data-sub="' + h.sub + '"]').click();
+          searchResults.classList.remove('show'); searchInput.value = '';
+        });
+        searchResults.appendChild(div);
+      });
+    }
+    searchResults.classList.add('show');
+  });
+  document.addEventListener('click', e => { if(!searchInput.contains(e.target) && !searchResults.contains(e.target)) searchResults.classList.remove('show'); });
+
+  /* ================= CHORES ================= */
+  document.getElementById('form-chores').addEventListener('submit', e => {
+    e.preventDefault();
+    const task = document.getElementById('chore-task').value.trim(); if(!task) return;
+    STORE.chores.push({ id: uid(), task, assignee: document.getElementById('chore-assignee').value.trim(), freq: document.getElementById('chore-freq').value, due: document.getElementById('chore-due').value, tag: document.getElementById('chore-tag').value, done:false });
+    e.target.reset(); document.getElementById('chore-freq').value = 'weekly';
+    save('chores', STORE.chores); renderChores();
+  });
+  function choreItemHtml(c){
+    const overdue = !c.done && c.due && c.due < todayISO();
+    return `
+      <span class="dot ${c.done ? 'green' : (overdue ? 'red' : 'amber')}" data-id="${c.id}" data-action="toggle-chore"></span>
+      <span class="dot-label" data-id="${c.id}" data-action="toggle-chore">${c.done ? 'Mark not done' : 'Mark done'}</span>
+      <div class="item-body">
+        <div class="item-title">${escapeHtml(c.task)}</div>
+        <div class="item-meta">
+          ${c.assignee ? `<span class="tag blue">${escapeHtml(c.assignee)}</span>` : ''}
+          <span class="tag teal">${c.freq}</span>
+          ${c.tag === 'room' ? '<span class="tag amber">Room</span>' : ''}
+          ${c.due ? `<span>${overdue ? 'overdue ' : 'due '}${formatDate(c.due)}</span>` : ''}
+        </div>
+      </div>
+      <button class="del" data-id="${c.id}" data-action="del-chore">&times;</button>`;
+  }
+  function renderChores(){
+    const list = document.getElementById('list-chores');
+    const items = [...STORE.chores].sort((a,b) => (a.done !== b.done) ? (a.done ? 1 : -1) : (a.due || '9999').localeCompare(b.due || '9999'));
+    list.innerHTML = items.length ? '' : '<div class="empty-state">No chores yet.</div>';
+    items.forEach(c => { const li = document.createElement('li'); li.className = 'item' + (c.done ? ' done' : ''); li.innerHTML = choreItemHtml(c); list.appendChild(li); });
+    setBadge('chores', STORE.chores.filter(c => !c.done).length);
+    renderRoomChores();
+  }
+  document.getElementById('list-chores').addEventListener('click', handleChoreClick);
+  function handleChoreClick(e){
+    const t = e.target, id = t.dataset.id;
+    if(t.dataset.action === 'toggle-chore'){ const c = STORE.chores.find(x => x.id === id); c.done = !c.done; save('chores', STORE.chores); renderChores(); renderToday(); }
+    if(t.dataset.action === 'del-chore' && confirmDel('this chore')){ STORE.chores = STORE.chores.filter(x => x.id !== id); save('chores', STORE.chores); renderChores(); renderToday(); }
+  }
+  function renderRoomChores(){
+    const list = document.getElementById('list-room-chores');
+    const items = STORE.chores.filter(c => c.tag === 'room').sort((a,b) => (a.done !== b.done) ? (a.done ? 1 : -1) : 0);
+    list.innerHTML = items.length ? '' : '<div class="empty-state">No room chores tagged yet — tag a chore "Room" in the Chores tab.</div>';
+    items.forEach(c => { const li = document.createElement('li'); li.className = 'item' + (c.done ? ' done' : ''); li.innerHTML = choreItemHtml(c); list.appendChild(li); });
+  }
+  document.getElementById('list-room-chores').addEventListener('click', handleChoreClick);
+
+  /* ================= FOOD: SHOPPING ================= */
+  document.getElementById('form-shopping').addEventListener('submit', e => {
+    e.preventDefault();
+    const item = document.getElementById('shop-item').value.trim(); if(!item) return;
+    STORE.shopping.push({ id: uid(), item, qty: document.getElementById('shop-qty').value.trim(), category: document.getElementById('shop-category').value, checked:false, source:'manual' });
+    e.target.reset(); save('shopping', STORE.shopping); renderShopping();
+  });
+  function renderShopping(){
+    const list = document.getElementById('list-shopping');
+    const items = [...STORE.shopping].sort((a,b) => (a.checked - b.checked) || a.category.localeCompare(b.category));
+    list.innerHTML = items.length ? '' : '<div class="empty-state">Shopping list is empty.</div>';
+    const catClass = { produce:'teal', pantry:'amber', dairy:'blue', household:'red', other:'teal' };
+    const srcLabel = { recipe:'from recipe', drink:'from drink', mealplan:'from meal plan', restock:'restock', manual:'' };
+    items.forEach(g => {
+      const li = document.createElement('li'); li.className = 'item' + (g.checked ? ' done' : '');
+      li.innerHTML = `
+        <span class="dot ${g.checked ? 'green' : 'grey'}" data-id="${g.id}" data-action="toggle-shop"></span>
+        <div class="item-body">
+          <div class="item-title">${escapeHtml(g.item)}${g.qty ? ` <span style="font-weight:400;color:var(--ink-soft)">(${escapeHtml(String(g.qty))})</span>` : ''}</div>
+          <div class="item-meta"><span class="tag ${catClass[g.category] || 'teal'}">${g.category}</span>${srcLabel[g.source] ? `<span>${srcLabel[g.source]}</span>` : ''}</div>
+        </div>
+        <button class="del" data-id="${g.id}" data-action="del-shop">&times;</button>`;
+      list.appendChild(li);
+    });
+    setBadge('food', STORE.shopping.filter(g => !g.checked).length);
+  }
+  document.getElementById('list-shopping').addEventListener('click', e => {
+    const t = e.target, id = t.dataset.id;
+    if(t.dataset.action === 'toggle-shop'){ const g = STORE.shopping.find(x => x.id === id); g.checked = !g.checked; save('shopping', STORE.shopping); renderShopping(); }
+    if(t.dataset.action === 'del-shop' && confirmDel('this item')){ STORE.shopping = STORE.shopping.filter(x => x.id !== id); save('shopping', STORE.shopping); renderShopping(); }
+  });
+  document.getElementById('btn-export-pdf').addEventListener('click', () => {
+    const unchecked = STORE.shopping.filter(s => !s.checked);
+    if(unchecked.length === 0){ alert('Your shopping list is empty (or everything is checked off).'); return; }
+    if(!window.jspdf){ alert('PDF library did not load — check your internet connection and try again.'); return; }
+    const { jsPDF } = window.jspdf; const doc = new jsPDF();
+    doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.text(PROFILE_META[PROFILE].name + ' — Shopping List', 14, 18);
+    doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.text(new Date().toLocaleDateString(), 14, 25);
+    let y = 36; const byCat = {};
+    unchecked.forEach(s => { (byCat[s.category] = byCat[s.category] || []).push(s); });
+    Object.keys(byCat).sort().forEach(cat => {
+      doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.text(cat.charAt(0).toUpperCase()+cat.slice(1), 14, y); y += 7;
+      doc.setFont('helvetica','normal'); doc.setFontSize(11);
+      byCat[cat].forEach(s => { doc.text('\u2610  ' + s.item + (s.qty ? '  (' + s.qty + ')' : ''), 18, y); y += 7; if(y > 280){ doc.addPage(); y = 20; } });
+      y += 3;
+    });
+    doc.save('shopping-list.pdf');
+  });
+
+  /* ================= FOOD: PANTRY ================= */
+  document.getElementById('form-pantry').addEventListener('submit', e => {
+    e.preventDefault();
+    const item = document.getElementById('pantry-item').value.trim(); if(!item) return;
+    STORE.pantry.push({ id: uid(), item, qty: document.getElementById('pantry-qty').value.trim(), unit: document.getElementById('pantry-unit').value, expires: document.getElementById('pantry-expires').value, low:false });
+    e.target.reset(); save('pantry', STORE.pantry); renderPantry();
+  });
+  function renderPantry(){
+    const list = document.getElementById('list-pantry');
+    const items = [...STORE.pantry].sort((a,b) => (b.low - a.low) || a.item.localeCompare(b.item));
+    list.innerHTML = items.length ? '' : '<div class="empty-state">Pantry is empty — log what you already have.</div>';
+    items.forEach(p => {
+      const dLeft = p.expires ? daysUntil(p.expires) : null;
+      const expiringSoon = dLeft !== null && dLeft <= 3;
+      const li = document.createElement('li'); li.className = 'item';
+      li.innerHTML = `
+        <span class="dot ${p.low ? 'amber' : (expiringSoon ? 'red' : 'green')}" data-id="${p.id}" data-action="toggle-low"></span>
+        <span class="dot-label" data-id="${p.id}" data-action="toggle-low">${p.low ? 'Clear low-stock' : 'Flag low stock'}</span>
+        <div class="item-body">
+          <div class="item-title">${escapeHtml(p.item)}${p.qty ? ` <span style="font-weight:400;color:var(--ink-soft)">(${escapeHtml(p.qty)}${p.unit ? ' ' + p.unit : ''})</span>` : ''}</div>
+          <div class="item-meta">
+            ${p.low ? '<span class="tag amber">Running low</span>' : '<span class="tag teal">Stocked</span>'}
+            ${expiringSoon ? `<span class="tag red">${dLeft < 0 ? 'Expired' : (dLeft === 0 ? 'Expires today' : 'Expires in ' + dLeft + 'd')}</span>` : ''}
+            ${p.expires && !expiringSoon ? `<span>exp. ${formatDate(p.expires)}</span>` : ''}
+          </div>
+        </div>
+        <button class="del" data-id="${p.id}" data-action="del-pantry">&times;</button>`;
+      list.appendChild(li);
+    });
+  }
+  document.getElementById('list-pantry').addEventListener('click', e => {
+    const t = e.target, id = t.dataset.id;
+    if(t.dataset.action === 'toggle-low'){ const p = STORE.pantry.find(x => x.id === id); p.low = !p.low; save('pantry', STORE.pantry); renderPantry(); }
+    if(t.dataset.action === 'del-pantry' && confirmDel('this pantry item')){ STORE.pantry = STORE.pantry.filter(x => x.id !== id); save('pantry', STORE.pantry); renderPantry(); }
+  });
+  document.getElementById('btn-add-lowstock').addEventListener('click', () => {
+    const flagged = STORE.pantry.filter(p => p.low || (p.expires && daysUntil(p.expires) <= 3));
+    if(flagged.length === 0){ alert('No pantry items are low or expiring soon.'); return; }
+    let added = 0;
+    flagged.forEach(p => { const exists = STORE.shopping.some(s => s.item.toLowerCase() === p.item.toLowerCase() && !s.checked); if(!exists){ STORE.shopping.push({ id: uid(), item:p.item, qty:p.qty, category:'pantry', checked:false, source:'restock' }); added++; } });
+    save('shopping', STORE.shopping); renderShopping();
+    alert(added + ' item(s) added to the shopping list.');
+  });
+
+  /* ================= FOOD: RECIPES + DRINKS ================= */
+  function parseIngredients(text){
+    return text.split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+      const parts = line.split(',').map(p => p.trim());
+      return { item: parts[0] || '', qty: parseFloat(parts[1]) || 1, unit: parts[2] || '' };
+    }).filter(i => i.item);
+  }
+  function combineIngredients(list){
+    const map = {};
+    list.forEach(ing => {
+      const key = ing.item.toLowerCase() + '|' + (ing.unit || '');
+      if(!map[key]) map[key] = { item: ing.item, unit: ing.unit, qty: 0 };
+      map[key].qty += (ing.qty || 0);
+    });
+    return Object.values(map);
+  }
+  function scaledIngredients(r){
+    const ratio = (r.desiredServings || r.baseServings || 1) / (r.baseServings || 1);
+    return r.ingredients.map(i => ({ item:i.item, unit:i.unit, qty:i.qty * ratio }));
+  }
+  function crossReferenceAndAdd(ingredients, source){
+    const combined = combineIngredients(ingredients);
+    let added = 0;
+    combined.forEach(ing => {
+      const pantryMatch = STORE.pantry.find(p => p.item.toLowerCase() === ing.item.toLowerCase());
+      const haveQty = pantryMatch ? parseFloat(pantryMatch.qty) || 0 : 0;
+      const sameUnit = pantryMatch ? (pantryMatch.unit || '') === (ing.unit || '') : false;
+      const covered = pantryMatch && (!ing.unit || sameUnit) && haveQty >= ing.qty;
+      if(covered) return;
+      const needQty = (pantryMatch && sameUnit) ? Math.max(ing.qty - haveQty, 0) : ing.qty;
+      const already = STORE.shopping.some(s => s.item.toLowerCase() === ing.item.toLowerCase() && !s.checked);
+      if(!already){
+        const qtyDisplay = (Math.round((needQty || ing.qty) * 100) / 100) + (ing.unit ? ' ' + ing.unit : '');
+        STORE.shopping.push({ id: uid(), item: ing.item, qty: qtyDisplay, category:'other', checked:false, source: source });
+        added++;
+      }
+    });
+    save('shopping', STORE.shopping); renderShopping();
+    return added;
+  }
+  function recipeItemHtml(r){
+    return `
+      <span class="star ${r.favorite ? 'on' : ''}" data-id="${r.id}" data-action="fav" title="favorite">&#9733;</span>
+      <span class="dot ${r.picked ? 'blue' : 'grey'}" data-id="${r.id}" data-action="toggle-pick"></span>
+      <span class="dot-label" data-id="${r.id}" data-action="toggle-pick">${r.picked ? 'Remove from week' : 'Pick for week'}</span>
+      <div class="item-body">
+        <div class="item-title">${escapeHtml(r.name)}${r.picked ? ' <span class="tag blue">This week</span>' : ''}</div>
+        <div class="item-meta">
+          ${r.tags.map(t => `<span class="tag teal">${escapeHtml(t)}</span>`).join('')}
+          <span>${r.ingredients.length} ingredient${r.ingredients.length === 1 ? '' : 's'} for ${r.baseServings || 1}</span>
+        </div>
+        <div class="servings-row">Make for <input type="number" min="1" value="${r.desiredServings || r.baseServings || 1}" data-id="${r.id}" data-action="set-servings"> servings</div>
+      </div>
+      <button class="del" data-id="${r.id}" data-action="del">&times;</button>`;
+  }
+  function matchesSearch(r, q){
+    if(!q) return true; q = q.toLowerCase();
+    if(r.name.toLowerCase().includes(q)) return true;
+    if(r.tags.some(t => t.toLowerCase().includes(q))) return true;
+    if(r.ingredients.some(i => i.item.toLowerCase().includes(q))) return true;
+    return false;
+  }
+  document.getElementById('form-recipe').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = document.getElementById('recipe-name').value.trim(); if(!name) return;
+    const tags = document.getElementById('recipe-tags').value.split(',').map(t => t.trim()).filter(Boolean);
+    const ingredients = parseIngredients(document.getElementById('recipe-ingredients').value);
+    const servings = parseInt(document.getElementById('recipe-servings').value, 10) || 4;
+    STORE.recipes.push({ id: uid(), name, tags, ingredients, picked:false, favorite:false, baseServings:servings, desiredServings:servings });
+    e.target.reset(); document.getElementById('recipe-servings').value = 4;
+    save('recipes', STORE.recipes); renderRecipes(); renderMealplan();
+  });
+  function renderRecipes(){
+    const list = document.getElementById('list-recipes');
+    const q = document.getElementById('recipe-search').value.trim();
+    const items = STORE.recipes.filter(r => matchesSearch(r, q)).sort((a,b) => (b.favorite - a.favorite));
+    list.innerHTML = items.length ? '' : '<div class="empty-state">No recipes match.</div>';
+    items.forEach(r => { const li = document.createElement('li'); li.className = 'item'; li.innerHTML = recipeItemHtml(r); list.appendChild(li); });
+  }
+  document.getElementById('recipe-search').addEventListener('input', renderRecipes);
+  document.getElementById('list-recipes').addEventListener('click', e => {
+    const t = e.target, id = t.dataset.id;
+    if(t.dataset.action === 'toggle-pick'){ const r = STORE.recipes.find(x => x.id === id); r.picked = !r.picked; save('recipes', STORE.recipes); renderRecipes(); }
+    if(t.dataset.action === 'fav'){ const r = STORE.recipes.find(x => x.id === id); r.favorite = !r.favorite; save('recipes', STORE.recipes); renderRecipes(); }
+    if(t.dataset.action === 'del' && confirmDel('this recipe (it\'s shared across both houses)')){ STORE.recipes = STORE.recipes.filter(x => x.id !== id); save('recipes', STORE.recipes); renderRecipes(); renderMealplan(); }
+  });
+  document.getElementById('list-recipes').addEventListener('change', e => {
+    if(e.target.dataset.action === 'set-servings'){ const r = STORE.recipes.find(x => x.id === e.target.dataset.id); r.desiredServings = parseInt(e.target.value,10) || r.baseServings; save('recipes', STORE.recipes); }
+  });
+  document.getElementById('btn-gen-list').addEventListener('click', () => {
+    const picked = STORE.recipes.filter(r => r.picked);
+    if(picked.length === 0){ alert('Select at least one recipe first (tap its dot).'); return; }
+    let all = [];
+    picked.forEach(r => all = all.concat(scaledIngredients(r)));
+    const added = crossReferenceAndAdd(all, 'recipe');
+    alert(added + ' missing ingredient(s) added to the shopping list.');
+  });
+
+  document.getElementById('form-drink').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = document.getElementById('drink-name').value.trim(); if(!name) return;
+    const tags = document.getElementById('drink-tags').value.split(',').map(t => t.trim()).filter(Boolean);
+    const ingredients = parseIngredients(document.getElementById('drink-ingredients').value);
+    const servings = parseInt(document.getElementById('drink-servings').value, 10) || 1;
+    STORE.drinks.push({ id: uid(), name, tags, ingredients, picked:false, favorite:false, baseServings:servings, desiredServings:servings });
+    e.target.reset(); document.getElementById('drink-servings').value = 1;
+    save('drinks', STORE.drinks); renderDrinks();
+  });
+  function renderDrinks(){
+    const list = document.getElementById('list-drinks');
+    const q = document.getElementById('drink-search').value.trim();
+    const items = STORE.drinks.filter(r => matchesSearch(r, q)).sort((a,b) => (b.favorite - a.favorite));
+    list.innerHTML = items.length ? '' : '<div class="empty-state">No drinks match.</div>';
+    items.forEach(r => { const li = document.createElement('li'); li.className = 'item'; li.innerHTML = recipeItemHtml(r); list.appendChild(li); });
+  }
+  document.getElementById('drink-search').addEventListener('input', renderDrinks);
+  document.getElementById('list-drinks').addEventListener('click', e => {
+    const t = e.target, id = t.dataset.id;
+    if(t.dataset.action === 'toggle-pick'){ const r = STORE.drinks.find(x => x.id === id); r.picked = !r.picked; save('drinks', STORE.drinks); renderDrinks(); }
+    if(t.dataset.action === 'fav'){ const r = STORE.drinks.find(x => x.id === id); r.favorite = !r.favorite; save('drinks', STORE.drinks); renderDrinks(); }
+    if(t.dataset.action === 'del' && confirmDel('this drink (it\'s shared across both houses)')){ STORE.drinks = STORE.drinks.filter(x => x.id !== id); save('drinks', STORE.drinks); renderDrinks(); }
+  });
+  document.getElementById('list-drinks').addEventListener('change', e => {
+    if(e.target.dataset.action === 'set-servings'){ const r = STORE.drinks.find(x => x.id === e.target.dataset.id); r.desiredServings = parseInt(e.target.value,10) || r.baseServings; save('drinks', STORE.drinks); }
+  });
+  document.getElementById('btn-gen-list-drinks').addEventListener('click', () => {
+    const picked = STORE.drinks.filter(r => r.picked);
+    if(picked.length === 0){ alert('Select at least one drink first (tap its dot).'); return; }
+    let all = [];
+    picked.forEach(r => all = all.concat(scaledIngredients(r)));
+    const added = crossReferenceAndAdd(all, 'drink');
+    alert(added + ' missing ingredient(s) added to the shopping list.');
+  });
+
+  /* ================= FOOD: MEAL PLAN ================= */
+  function renderMealplan(){
+    const wrap = document.getElementById('mealplan-wrap');
+    wrap.innerHTML = '';
+    MEALPLAN.forEach((day, dIdx) => {
+      const card = document.createElement('div'); card.className = 'day-card';
+      let rows = '';
+      MEALS.forEach(meal => {
+        const slot = day[meal];
+        if(!slot.recipeIds) slot.recipeIds = [];
+        const disabled = slot.onCampus || slot.leftovers;
+        const checks = STORE.recipes.map(r => `
+          <label class="chk" style="width:100%; justify-content:flex-start;">
+            <input type="checkbox" data-day="${dIdx}" data-meal="${meal}" data-field="recipeToggle" data-rid="${r.id}" ${slot.recipeIds.includes(r.id) ? 'checked' : ''} ${disabled ? 'disabled' : ''}> ${escapeHtml(r.name)}
+          </label>`).join('');
+        rows += `
+          <div class="meal-row">
+            <span class="meal-lbl">${meal}</span>
+            <div class="meal-recipe-checks" style="flex:1 1 160px; display:flex; flex-direction:column; gap:4px;">
+              ${checks || '<span class="empty-state" style="padding:2px 0;">no recipes saved yet</span>'}
+            </div>
+            <label class="chk"><input type="checkbox" data-day="${dIdx}" data-meal="${meal}" data-field="onCampus" ${slot.onCampus ? 'checked' : ''}> On campus</label>
+            <label class="chk"><input type="checkbox" data-day="${dIdx}" data-meal="${meal}" data-field="leftovers" ${slot.leftovers ? 'checked' : ''}> Leftovers</label>
+          </div>`;
+      });
+      card.innerHTML = `<h3>${day.day}</h3>${rows}`;
+      wrap.appendChild(card);
+    });
+  }
+  document.getElementById('mealplan-wrap').addEventListener('change', e => {
+    const t = e.target; if(t.dataset.day === undefined) return;
+    const dIdx = parseInt(t.dataset.day, 10), meal = t.dataset.meal, field = t.dataset.field;
+    const slot = MEALPLAN[dIdx][meal];
+    if(field === 'recipeToggle'){
+      const rid = t.dataset.rid;
+      if(t.checked){ if(!slot.recipeIds.includes(rid)) slot.recipeIds.push(rid); }
+      else { slot.recipeIds = slot.recipeIds.filter(id => id !== rid); }
+    }
+    if(field === 'onCampus'){ slot.onCampus = t.checked; if(t.checked) slot.leftovers = false; }
+    if(field === 'leftovers'){ slot.leftovers = t.checked; if(t.checked) slot.onCampus = false; }
+    rawSave('hb_' + PROFILE + '_mealplan', MEALPLAN);
+    renderMealplan(); renderToday();
+  });
+  document.getElementById('btn-gen-list-mealplan').addEventListener('click', () => {
+    let all = [];
+    MEALPLAN.forEach(day => MEALS.forEach(meal => {
+      const slot = day[meal];
+      if(slot.recipeIds && slot.recipeIds.length && !slot.onCampus && !slot.leftovers){
+        slot.recipeIds.forEach(rid => { const r = STORE.recipes.find(x => x.id === rid); if(r) all = all.concat(scaledIngredients(r)); });
+      }
+    }));
+    if(all.length === 0){ alert('Assign at least one recipe to a meal slot first.'); return; }
+    const added = crossReferenceAndAdd(all, 'mealplan');
+    alert(added + ' missing ingredient(s) added to the shopping list.');
+  });
+
+  /* ================= ROOM & CLOTHES: shared move/trip helpers ================= */
+  let roomPackMode = false, clothPackMode = false;
+  let roomSelected = new Set(), clothSelected = new Set();
+  let roomFilter = 'All', clothFilter = 'All';
+
+  function moveItems(kind, ids){
+    const dest = otherProfile();
+    const destList = loadForProfile(dest, kind) || [];
+    const moving = STORE[kind].filter(x => ids.has(x.id));
+    moving.forEach(item => destList.push(item));
+    saveForProfile(dest, kind, destList);
+    STORE[kind] = STORE[kind].filter(x => !ids.has(x.id));
+    save(kind, STORE[kind]);
+  }
+
+  /* ---- ROOM ---- */
+  let roomPhotoData = null;
+  document.getElementById('room-photo').addEventListener('change', async e => {
+    const f = e.target.files[0]; if(!f) return;
+    roomPhotoData = await fileToCompressedDataURL(f);
+    const prev = document.getElementById('room-photo-preview'); prev.src = roomPhotoData; prev.style.display = 'block';
+  });
+  document.getElementById('form-room').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = document.getElementById('room-name').value.trim(); if(!name) return;
+    STORE.room.push({ id: uid(), name, category: document.getElementById('room-category').value.trim() || 'Other', qty: parseInt(document.getElementById('room-qty').value,10) || 1, photo: roomPhotoData, trip:false });
+    e.target.reset(); document.getElementById('room-qty').value = 1; roomPhotoData = null;
+    document.getElementById('room-photo-preview').style.display = 'none';
+    save('room', STORE.room); renderRoom();
+  });
+  document.getElementById('btn-room-pack').addEventListener('click', () => {
+    roomPackMode = !roomPackMode; roomSelected.clear();
+    document.getElementById('btn-room-pack').textContent = roomPackMode ? 'Cancel' : 'Select items to move';
+    document.getElementById('btn-room-move').style.display = roomPackMode ? 'inline-block' : 'none';
+    renderRoom();
+  });
+  document.getElementById('btn-room-move').addEventListener('click', () => {
+    if(roomSelected.size === 0){ alert('Select at least one item first.'); return; }
+    moveItems('room', roomSelected);
+    alert(roomSelected.size + ' item(s) moved to ' + PROFILE_META[otherProfile()].name + '.');
+    roomSelected.clear(); roomPackMode = false;
+    document.getElementById('btn-room-pack').textContent = 'Select items to move';
+    document.getElementById('btn-room-move').style.display = 'none';
+    renderRoom();
+  });
+  document.getElementById('btn-room-return-trip').addEventListener('click', () => {
+    STORE.room.forEach(r => r.trip = false); save('room', STORE.room); renderRoom();
+  });
+  function renderRoomFilters(){
+    const wrap = document.getElementById('room-filters');
+    const cats = Array.from(new Set(STORE.room.map(r => r.category))).sort();
+    const options = ['All', ...cats, 'Trip'];
+    wrap.innerHTML = options.map(o => `<button class="pill ${roomFilter === o ? 'active' : ''}" data-room-filter="${escapeHtml(o)}">${escapeHtml(o)}</button>`).join('');
+  }
+  document.getElementById('room-filters').addEventListener('click', e => {
+    if(e.target.dataset.roomFilter){ roomFilter = e.target.dataset.roomFilter; renderRoom(); }
+  });
+  function renderRoom(){
+    renderRoomFilters();
+    const wrap = document.getElementById('room-items-wrap');
+    wrap.innerHTML = '';
+    let filtered = STORE.room;
+    if(roomFilter === 'Trip') filtered = filtered.filter(r => r.trip);
+    else if(roomFilter !== 'All') filtered = filtered.filter(r => r.category === roomFilter);
+    if(filtered.length === 0){ wrap.innerHTML = '<div class="empty-state">No items here.</div>'; setBadge('room', STORE.room.length); return; }
+    const byCat = {};
+    filtered.forEach(r => { (byCat[r.category] = byCat[r.category] || []).push(r); });
+    Object.keys(byCat).sort().forEach(cat => {
+      const h = document.createElement('div'); h.className = 'group-h'; h.textContent = cat; wrap.appendChild(h);
+      const ul = document.createElement('ul'); ul.className = 'list';
+      byCat[cat].forEach(r => {
+        const li = document.createElement('li'); li.className = 'item';
+        li.innerHTML = `
+          ${roomPackMode ? `<input type="checkbox" class="pack-check" data-id="${r.id}" ${roomSelected.has(r.id) ? 'checked' : ''}>` : ''}
+          ${r.photo ? `<img class="thumb" src="${r.photo}">` : '<div class="thumb-ph">&#9633;</div>'}
+          <div class="item-body">
+            <div class="item-title">${escapeHtml(r.name)}</div>
+            <div class="item-meta">
+              <span class="qty-stepper">
+                <button type="button" class="qty-btn" data-id="${r.id}" data-action="qty-dec">&minus;</button>
+                <span class="tag blue">qty ${r.qty}</span>
+                <button type="button" class="qty-btn" data-id="${r.id}" data-action="qty-inc">&plus;</button>
+              </span>
+              <span class="tag clickable ${r.trip ? 'amber' : 'teal'}" data-id="${r.id}" data-action="toggle-trip">${r.trip ? 'Packed for trip' : 'Tag for trip'}</span>
+            </div>
+          </div>
+          <button class="del" data-id="${r.id}" data-action="del-room">&times;</button>`;
+        ul.appendChild(li);
+      });
+      wrap.appendChild(ul);
+    });
+    setBadge('room', STORE.room.length);
+  }
+  document.getElementById('room-items-wrap').addEventListener('click', e => {
+    const t = e.target, id = t.dataset.id;
+    if(t.dataset.action === 'del-room' && confirmDel('this item')){ STORE.room = STORE.room.filter(x => x.id !== id); save('room', STORE.room); renderRoom(); }
+    if(t.dataset.action === 'toggle-trip'){ const r = STORE.room.find(x => x.id === id); r.trip = !r.trip; save('room', STORE.room); renderRoom(); }
+    if(t.dataset.action === 'qty-inc'){ const r = STORE.room.find(x => x.id === id); r.qty = (r.qty||1) + 1; save('room', STORE.room); renderRoom(); }
+    if(t.dataset.action === 'qty-dec'){ const r = STORE.room.find(x => x.id === id); r.qty = Math.max(1, (r.qty||1) - 1); save('room', STORE.room); renderRoom(); }
+    if(t.classList.contains('pack-check')){ if(t.checked) roomSelected.add(id); else roomSelected.delete(id); }
+  });
+
+  /* ---- CLOTHES ---- */
+  let clothPhotoData = null;
+  document.getElementById('cloth-photo').addEventListener('change', async e => {
+    const f = e.target.files[0]; if(!f) return;
+    clothPhotoData = await fileToCompressedDataURL(f);
+    const prev = document.getElementById('cloth-photo-preview'); prev.src = clothPhotoData; prev.style.display = 'block';
+  });
+  document.getElementById('form-clothes').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = document.getElementById('cloth-name').value.trim(); if(!name) return;
+    STORE.clothes.push({ id: uid(), name, type: document.getElementById('cloth-type').value, qty: parseInt(document.getElementById('cloth-qty').value,10) || 1, clean:true, photo: clothPhotoData, trip:false });
+    e.target.reset(); document.getElementById('cloth-qty').value = 1; clothPhotoData = null;
+    document.getElementById('cloth-photo-preview').style.display = 'none';
+    save('clothes', STORE.clothes); renderClothes();
+  });
+  const TYPE_LABEL = { top:'Tops', bottom:'Bottoms', shoes:'Shoes', outerwear:'Outerwear', accessory:'Accessories', bedding:'Bedding & Sheets' };
+  document.getElementById('btn-cloth-pack').addEventListener('click', () => {
+    clothPackMode = !clothPackMode; clothSelected.clear();
+    document.getElementById('btn-cloth-pack').textContent = clothPackMode ? 'Cancel' : 'Select items to move';
+    document.getElementById('btn-cloth-move').style.display = clothPackMode ? 'inline-block' : 'none';
+    renderClothes();
+  });
+  document.getElementById('btn-cloth-move').addEventListener('click', () => {
+    if(clothSelected.size === 0){ alert('Select at least one item first.'); return; }
+    moveItems('clothes', clothSelected);
+    alert(clothSelected.size + ' item(s) moved to ' + PROFILE_META[otherProfile()].name + '.');
+    clothSelected.clear(); clothPackMode = false;
+    document.getElementById('btn-cloth-pack').textContent = 'Select items to move';
+    document.getElementById('btn-cloth-move').style.display = 'none';
+    renderClothes();
+  });
+  document.getElementById('btn-cloth-return-trip').addEventListener('click', () => { STORE.clothes.forEach(c => c.trip = false); save('clothes', STORE.clothes); renderClothes(); });
+  function renderClothFilters(){
+    const wrap = document.getElementById('cloth-filters');
+    const types = Array.from(new Set(STORE.clothes.map(c => c.type)));
+    const options = ['All', ...types, 'Trip'];
+    wrap.innerHTML = options.map(o => `<button class="pill ${clothFilter === o ? 'active' : ''}" data-cloth-filter="${escapeHtml(o)}">${escapeHtml(TYPE_LABEL[o] || o)}</button>`).join('');
+  }
+  document.getElementById('cloth-filters').addEventListener('click', e => { if(e.target.dataset.clothFilter){ clothFilter = e.target.dataset.clothFilter; renderClothes(); } });
+  function renderClothes(){
+    renderClothFilters();
+    const wrap = document.getElementById('clothes-items-wrap');
+    wrap.innerHTML = '';
+    let filtered = STORE.clothes;
+    if(clothFilter === 'Trip') filtered = filtered.filter(c => c.trip);
+    else if(clothFilter !== 'All') filtered = filtered.filter(c => c.type === clothFilter);
+    if(filtered.length === 0){ wrap.innerHTML = '<div class="empty-state">No items here.</div>'; }
+    else {
+      const byType = {};
+      filtered.forEach(c => { (byType[c.type] = byType[c.type] || []).push(c); });
+      Object.keys(TYPE_LABEL).forEach(type => {
+        if(!byType[type]) return;
+        const h = document.createElement('div'); h.className = 'group-h'; h.textContent = TYPE_LABEL[type]; wrap.appendChild(h);
+        const ul = document.createElement('ul'); ul.className = 'list';
+        byType[type].forEach(c => {
+          const li = document.createElement('li'); li.className = 'item';
+          li.innerHTML = `
+            ${clothPackMode ? `<input type="checkbox" class="pack-check" data-id="${c.id}" ${clothSelected.has(c.id) ? 'checked' : ''}>` : `<span class="dot ${c.clean ? 'green' : 'red'}" data-id="${c.id}" data-action="toggle-clean"></span><span class="dot-label" data-id="${c.id}" data-action="toggle-clean">${c.clean ? 'Mark dirty' : 'Mark clean'}</span>`}
+            ${c.photo ? `<img class="thumb" src="${c.photo}">` : '<div class="thumb-ph">&#9633;</div>'}
+            <div class="item-body">
+              <div class="item-title">${escapeHtml(c.name)}</div>
+              <div class="item-meta">
+                <span class="qty-stepper">
+                  <button type="button" class="qty-btn" data-id="${c.id}" data-action="qty-dec">&minus;</button>
+                  <span class="tag blue">qty ${c.qty}</span>
+                  <button type="button" class="qty-btn" data-id="${c.id}" data-action="qty-inc">&plus;</button>
+                </span>
+                <span class="tag ${c.clean ? 'teal' : 'red'}">${c.clean ? 'Clean' : 'Dirty'}</span>
+                <span class="tag clickable ${c.trip ? 'amber' : 'teal'}" data-id="${c.id}" data-action="toggle-trip">${c.trip ? 'Packed for trip' : 'Tag for trip'}</span>
+              </div>
+            </div>
+            <button class="del" data-id="${c.id}" data-action="del-cloth">&times;</button>`;
+          ul.appendChild(li);
+        });
+        wrap.appendChild(ul);
+      });
+    }
+    setBadge('clothes', STORE.clothes.filter(c => !c.clean).length);
+    renderLaundryItemSelect();
+  }
+  document.getElementById('clothes-items-wrap').addEventListener('click', e => {
+    const t = e.target, id = t.dataset.id;
+    if(t.dataset.action === 'toggle-clean'){ const c = STORE.clothes.find(x => x.id === id); c.clean = !c.clean; save('clothes', STORE.clothes); renderClothes(); }
+    if(t.dataset.action === 'toggle-trip'){ const c = STORE.clothes.find(x => x.id === id); c.trip = !c.trip; save('clothes', STORE.clothes); renderClothes(); }
+    if(t.dataset.action === 'qty-inc'){ const c = STORE.clothes.find(x => x.id === id); c.qty = (c.qty||1) + 1; save('clothes', STORE.clothes); renderClothes(); }
+    if(t.dataset.action === 'qty-dec'){ const c = STORE.clothes.find(x => x.id === id); c.qty = Math.max(1, (c.qty||1) - 1); save('clothes', STORE.clothes); renderClothes(); }
+    if(t.dataset.action === 'del-cloth' && confirmDel('this item')){ STORE.clothes = STORE.clothes.filter(x => x.id !== id); save('clothes', STORE.clothes); renderClothes(); }
+    if(t.classList.contains('pack-check')){ if(t.checked) clothSelected.add(id); else clothSelected.delete(id); }
+  });
+
+  /* ================= CLOTHES: OUTFITS ================= */
+  document.getElementById('btn-suggest-outfit').addEventListener('click', suggestOutfit);
+  function pickRandom(arr){ return arr.length ? arr[Math.floor(Math.random() * arr.length)] : null; }
+  function suggestOutfit(){
+    const clean = STORE.clothes.filter(c => c.clean);
+    const top = pickRandom(clean.filter(c => c.type === 'top'));
+    const bottom = pickRandom(clean.filter(c => c.type === 'bottom'));
+    const shoes = pickRandom(clean.filter(c => c.type === 'shoes'));
+    const outer = Math.random() > 0.5 ? pickRandom(clean.filter(c => c.type === 'outerwear')) : null;
+    const result = document.getElementById('outfit-result');
+    if(!top && !bottom && !shoes){ result.innerHTML = '<div class="empty-state">Add some clean tops, bottoms, or shoes to your wardrobe first.</div>'; return; }
+    const slots = [['Top', top], ['Bottom', bottom], ['Shoes', shoes]]; if(outer) slots.push(['Outerwear', outer]);
+    result.innerHTML = `<div class="outfit-card">${slots.map(([lbl, item]) => `
+      <div class="outfit-slot">
+        ${item ? (item.photo ? `<img class="thumb" src="${item.photo}">` : '<div class="thumb-ph">&#9633;</div>') : '<div class="thumb-ph">&mdash;</div>'}
+        <div class="lbl">${lbl}</div><div class="nm">${item ? escapeHtml(item.name) : 'nothing clean'}</div>
+      </div>`).join('')}</div>`;
+  }
+
+  /* ================= CLOTHES: LAUNDRY ================= */
+  function renderLaundryItemSelect(){
+    const wrap = document.getElementById('laundry-items');
+    const dirty = STORE.clothes.filter(c => !c.clean);
+    wrap.innerHTML = dirty.length ? dirty.map(c => `
+      <label class="chk" style="width:100%; justify-content:flex-start;"><input type="checkbox" class="laundry-item-check" value="${c.id}"> ${escapeHtml(c.name)}</label>
+    `).join('') : '<span class="empty-state" style="padding:2px 0;">no dirty items right now</span>';
+  }
+  document.getElementById('form-laundry').addEventListener('submit', e => {
+    e.preventDefault();
+    const duration = parseInt(document.getElementById('laundry-duration').value, 10) || 45;
+    const start = Date.now();
+    const selectedIds = Array.from(document.querySelectorAll('.laundry-item-check:checked')).map(el => el.value);
+    STORE.laundry.unshift({ id: uid(), type: document.getElementById('laundry-type').value, machine: document.getElementById('laundry-machine').value.trim(), start, end: start + duration*60000, duration, itemIds: selectedIds, applied:false });
+    e.target.reset(); document.getElementById('laundry-duration').value = 45;
+    save('laundry', STORE.laundry); renderLaundry();
+  });
+  function formatCountdown(ms){ const s = Math.max(0, Math.floor(ms/1000)); return Math.floor(s/60) + ':' + (s%60).toString().padStart(2,'0'); }
+  function timeAgo(ms){ const min = Math.floor(ms/60000); if(min < 1) return 'just now'; if(min < 60) return min + 'm ago'; return Math.floor(min/60) + 'h ago'; }
+  function gcalUrl(title, startMs, endMs, details){
+    const fmt = ms => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, '');
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + fmt(startMs) + '/' + fmt(endMs) + '&details=' + encodeURIComponent(details || '');
+  }
+  function renderLaundry(){
+    const now = Date.now();
+    let clothesChanged = false;
+    STORE.laundry.forEach(l => {
+      if(!l.applied && now >= l.end){ (l.itemIds || []).forEach(id => { const c = STORE.clothes.find(x => x.id === id); if(c){ c.clean = true; clothesChanged = true; } }); l.applied = true; }
+    });
+    if(clothesChanged) save('clothes', STORE.clothes);
+    save('laundry', STORE.laundry);
+    const list = document.getElementById('list-laundry');
+    const items = [...STORE.laundry].sort((a,b) => b.start - a.start);
+    list.innerHTML = items.length ? '' : '<div class="empty-state">No loads logged — start one above.</div>';
+    items.forEach(l => {
+      const remaining = l.end - now, running = remaining > 0;
+      const li = document.createElement('li'); li.className = 'item' + (running ? '' : ' done');
+      li.innerHTML = `
+        <span class="dot ${running ? 'red' : 'green'}"></span>
+        <div class="item-body">
+          <div class="item-title">${l.type === 'wash' ? 'Wash' : 'Dry'}${l.machine ? ' &middot; ' + escapeHtml(l.machine) : ''}</div>
+          <div class="item-meta">
+            <span class="tag ${running ? 'red' : 'teal'}">${running ? 'running' : 'done'}</span>
+            <span>${running ? formatCountdown(remaining) + ' left' : 'finished ' + timeAgo(now - l.end)}</span>
+            ${l.itemIds && l.itemIds.length ? `<span>${l.itemIds.length} item(s)</span>` : ''}
+            ${running ? `<a class="gcal-link" target="_blank" rel="noopener" href="${gcalUrl((l.type==='wash'?'Wash':'Dry') + ' done', l.start, l.end, 'Laundry load finishes')}">Add to Google Calendar</a>` : ''}
+          </div>
+        </div>
+        <button class="del" data-id="${l.id}" data-action="del-laundry">&times;</button>`;
+      list.appendChild(li);
+    });
+    if(clothesChanged) renderClothes();
+    renderLaundryPattern();
+  }
+  document.getElementById('list-laundry').addEventListener('click', e => { if(e.target.dataset.action === 'del-laundry' && confirmDel('this laundry entry')){ STORE.laundry = STORE.laundry.filter(x => x.id !== e.target.dataset.id); save('laundry', STORE.laundry); renderLaundry(); } });
+  setInterval(() => { if(document.getElementById('clothes-laundry').classList.contains('active')) renderLaundry(); }, 1000);
+  function renderLaundryPattern(){
+    const el = document.getElementById('laundry-pattern');
+    if(STORE.laundry.length === 0){ el.textContent = "No laundry history yet — once you've logged a few loads, this will show your typical pattern."; return; }
+    const counts = [0,0,0,0,0,0,0];
+    STORE.laundry.forEach(l => counts[new Date(l.start).getDay()]++);
+    const maxDay = counts.indexOf(Math.max(...counts));
+    const dayName = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][maxDay];
+    const mostRecent = Math.max(...STORE.laundry.map(l => l.start));
+    const daysSince = Math.floor((Date.now() - mostRecent) / 86400000);
+    let msg = `You usually do laundry on ${dayName}s, based on ${STORE.laundry.length} logged load${STORE.laundry.length === 1 ? '' : 's'}.`;
+    if(daysSince >= 7) msg += ` It's been ${daysSince} days since your last load.`;
+    el.textContent = msg;
+  }
+
+  /* ================= CALENDAR ================= */
+  function advanceDate(iso, unit){
+    const [y,m,d] = iso.split('-').map(Number); const dt = new Date(y, m-1, d);
+    if(unit === 'daily') dt.setDate(dt.getDate() + 1);
+    if(unit === 'weekly') dt.setDate(dt.getDate() + 7);
+    if(unit === 'monthly') dt.setMonth(dt.getMonth() + 1);
+    return dt.toISOString().slice(0,10);
+  }
+  function rollRecurringEvents(){
+    const today = todayISO(); let changed = false;
+    STORE.calendar.forEach(c => { if(c.repeat && c.repeat !== 'none'){ let guard = 0; while(c.date < today && guard < 500){ c.date = advanceDate(c.date, c.repeat); changed = true; guard++; } } });
+    if(changed) save('calendar', STORE.calendar);
+  }
+  document.getElementById('form-calendar').addEventListener('submit', e => {
+    e.preventDefault();
+    const title = document.getElementById('cal-title').value.trim(); const date = document.getElementById('cal-date').value; if(!title || !date) return;
+    STORE.calendar.push({ id: uid(), title, date, time: document.getElementById('cal-time').value, notes: document.getElementById('cal-notes').value.trim(), repeat: document.getElementById('cal-repeat').value });
+    e.target.reset(); document.getElementById('cal-repeat').value = 'none';
+    save('calendar', STORE.calendar); renderCalendar();
+  });
+  function renderCalendar(){
+    rollRecurringEvents();
+    const list = document.getElementById('list-calendar'); const today = todayISO();
+    const items = [...STORE.calendar].sort((a,b) => a.date.localeCompare(b.date) || (a.time||'').localeCompare(b.time||''));
+    list.innerHTML = items.length ? '' : '<div class="empty-state">Nothing on the calendar yet.</div>';
+    items.forEach(c => {
+      const past = c.date < today;
+      const li = document.createElement('li'); li.className = 'item' + (past ? ' done' : '');
+      li.innerHTML = `
+        <span class="dot ${past ? 'grey' : 'amber'}"></span>
+        <div class="item-body">
+          <div class="item-title">${escapeHtml(c.title)}</div>
+          <div class="item-meta"><span class="tag blue">${formatDate(c.date)}${c.time ? ' &middot; ' + c.time : ''}</span>${c.repeat && c.repeat !== 'none' ? `<span class="tag teal">${c.repeat}</span>` : ''}${c.notes ? `<span>${escapeHtml(c.notes)}</span>` : ''}</div>
+        </div>
+        <button class="del" data-id="${c.id}" data-action="del-cal">&times;</button>`;
+      list.appendChild(li);
+    });
+    setBadge('calendar', STORE.calendar.filter(c => c.date >= today).length);
+  }
+  document.getElementById('list-calendar').addEventListener('click', e => { if(e.target.dataset.action === 'del-cal' && confirmDel('this event')){ STORE.calendar = STORE.calendar.filter(x => x.id !== e.target.dataset.id); save('calendar', STORE.calendar); renderCalendar(); } });
+
+  /* ================= MAINTENANCE ================= */
+  const MSTATUS = ['open','in-progress','resolved'];
+  const MSTATUS_DOT = { open:'red', 'in-progress':'amber', resolved:'green' };
+  const MSTATUS_TAG = { open:'red', 'in-progress':'amber', resolved:'teal' };
+  document.getElementById('form-maintenance').addEventListener('submit', e => {
+    e.preventDefault();
+    const title = document.getElementById('maint-title').value.trim(); if(!title) return;
+    STORE.maintenance.push({ id: uid(), title, room: document.getElementById('maint-room').value.trim(), notes: document.getElementById('maint-notes').value.trim(), status:'open', reported: todayISO() });
+    e.target.reset(); save('maintenance', STORE.maintenance); renderMaintenance();
+  });
+  function renderMaintenance(){
+    const list = document.getElementById('list-maintenance');
+    const order = { open:0, 'in-progress':1, resolved:2 };
+    const items = [...STORE.maintenance].sort((a,b) => order[a.status] - order[b.status]);
+    list.innerHTML = items.length ? '' : '<div class="empty-state">No maintenance issues logged.</div>';
+    items.forEach(m => {
+      const li = document.createElement('li'); li.className = 'item' + (m.status === 'resolved' ? ' done' : '');
+      li.innerHTML = `
+        <span class="dot ${MSTATUS_DOT[m.status]}" data-id="${m.id}" data-action="cycle-maint"></span>
+        <span class="dot-label" data-id="${m.id}" data-action="cycle-maint">Advance status</span>
+        <div class="item-body">
+          <div class="item-title">${escapeHtml(m.title)}</div>
+          <div class="item-meta">
+            <span class="tag ${MSTATUS_TAG[m.status]}">${m.status}</span>
+            ${m.room ? `<span>${escapeHtml(m.room)}</span>` : ''}
+            <span>reported ${formatDate(m.reported)}</span>
+            ${m.notes ? `<span>${escapeHtml(m.notes)}</span>` : ''}
+          </div>
+        </div>
+        <button class="del" data-id="${m.id}" data-action="del-maint">&times;</button>`;
+      list.appendChild(li);
+    });
+    setBadge('maintenance', STORE.maintenance.filter(m => m.status !== 'resolved').length);
+  }
+  document.getElementById('list-maintenance').addEventListener('click', e => {
+    const t = e.target, id = t.dataset.id;
+    if(t.dataset.action === 'cycle-maint'){ const m = STORE.maintenance.find(x => x.id === id); m.status = MSTATUS[(MSTATUS.indexOf(m.status)+1) % MSTATUS.length]; save('maintenance', STORE.maintenance); renderMaintenance(); }
+    if(t.dataset.action === 'del-maint' && confirmDel('this maintenance issue')){ STORE.maintenance = STORE.maintenance.filter(x => x.id !== id); save('maintenance', STORE.maintenance); renderMaintenance(); }
+  });
+
+  /* ================= INFO ================= */
+  function renderInfo(){
+    document.getElementById('info-wifi').value = INFO.wifi || '';
+    document.getElementById('info-wifi-pw').value = INFO.wifipw || '';
+    document.getElementById('info-landlord').value = INFO.landlord || '';
+    document.getElementById('info-landlord-contact').value = INFO.landlordContact || '';
+    document.getElementById('info-trash').value = INFO.trash || '';
+    document.getElementById('info-recycling').value = INFO.recycling || '';
+    document.getElementById('info-notes').value = INFO.notes || '';
+    renderAccounts();
+  }
+  document.getElementById('btn-toggle-pw').addEventListener('click', () => {
+    const f = document.getElementById('info-wifi-pw'); const show = f.type === 'password'; f.type = show ? 'text' : 'password';
+    document.getElementById('btn-toggle-pw').textContent = show ? 'Hide' : 'Show';
+  });
+  document.getElementById('btn-save-info').addEventListener('click', () => {
+    INFO = {
+      wifi: document.getElementById('info-wifi').value.trim(), wifipw: document.getElementById('info-wifi-pw').value,
+      landlord: document.getElementById('info-landlord').value.trim(), landlordContact: document.getElementById('info-landlord-contact').value.trim(),
+      trash: document.getElementById('info-trash').value.trim(), recycling: document.getElementById('info-recycling').value.trim(),
+      notes: document.getElementById('info-notes').value.trim()
+    };
+    rawSave('hb_' + PROFILE + '_info', INFO);
+    const flash = document.getElementById('info-saved'); flash.classList.add('show'); setTimeout(() => flash.classList.remove('show'), 1400);
+  });
+
+  /* ================= INFO: ACCOUNTS ================= */
+  document.getElementById('form-account').addEventListener('submit', e => {
+    e.preventDefault();
+    const service = document.getElementById('acct-service').value.trim(); if(!service) return;
+    STORE.accounts.push({ id: uid(), service, login: document.getElementById('acct-login').value.trim(), password: document.getElementById('acct-password').value, notes: document.getElementById('acct-notes').value.trim(), show:false });
+    e.target.reset(); save('accounts', STORE.accounts); renderAccounts();
+  });
+  function renderAccounts(){
+    const list = document.getElementById('list-accounts');
+    list.innerHTML = STORE.accounts.length ? '' : '<div class="empty-state">No accounts saved yet.</div>';
+    STORE.accounts.forEach(a => {
+      const li = document.createElement('li'); li.className = 'item';
+      li.innerHTML = `
+        <div class="item-body">
+          <div class="item-title">${escapeHtml(a.service)}</div>
+          <div class="item-meta">
+            ${a.login ? `<span>${escapeHtml(a.login)}</span>` : ''}
+            ${a.password ? `<span>${a.show ? escapeHtml(a.password) : '&bull;&bull;&bull;&bull;&bull;&bull;'}</span><span class="tag clickable teal" data-id="${a.id}" data-action="toggle-show">${a.show ? 'Hide' : 'Show'}</span>` : ''}
+            ${a.notes ? `<span>${escapeHtml(a.notes)}</span>` : ''}
+          </div>
+        </div>
+        <button class="del" data-id="${a.id}" data-action="del-acct">&times;</button>`;
+      list.appendChild(li);
+    });
+  }
+  document.getElementById('list-accounts').addEventListener('click', e => {
+    const t = e.target, id = t.dataset.id;
+    if(t.dataset.action === 'toggle-show'){ const a = STORE.accounts.find(x => x.id === id); a.show = !a.show; save('accounts', STORE.accounts); renderAccounts(); }
+    if(t.dataset.action === 'del-acct' && confirmDel('this account')){ STORE.accounts = STORE.accounts.filter(x => x.id !== id); save('accounts', STORE.accounts); renderAccounts(); }
+  });
+
+  /* ================= TODAY ================= */
+  function renderToday(){
+    document.getElementById('today-date').textContent = new Date().toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'});
+    const today = todayISO();
+    const wrap = document.getElementById('today-wrap');
+    const choresToday = STORE.chores.filter(c => !c.done && c.due && c.due <= today);
+    const jsDay = new Date().getDay(); const mpIdx = jsDay === 0 ? 6 : jsDay - 1;
+    const mealsToday = MEALPLAN ? MEALPLAN[mpIdx] : null;
+    const expiring = STORE.pantry.filter(p => p.expires && daysUntil(p.expires) <= 3);
+    const lowStock = STORE.pantry.filter(p => p.low);
+    const upcoming = [...STORE.calendar].filter(c => c.date >= today).sort((a,b) => a.date.localeCompare(b.date)).slice(0,3);
+    const openMaint = STORE.maintenance.filter(m => m.status !== 'resolved');
+
+    function mealLine(meal){
+      const slot = mealsToday ? mealsToday[meal] : null;
+      if(!slot) return '<span class="empty-state" style="padding:4px 0;">not planned</span>';
+      if(slot.onCampus) return '<span class="tag amber">On campus</span>';
+      if(slot.leftovers) return '<span class="tag teal">Leftovers</span>';
+      if(!slot.recipeIds || slot.recipeIds.length === 0) return '<span class="empty-state" style="padding:4px 0;">not planned</span>';
+      const names = slot.recipeIds.map(id => { const r = STORE.recipes.find(x => x.id === id); return r ? r.name : null; }).filter(Boolean);
+      return names.map(n => `<span class="tag blue">${escapeHtml(n)}</span>`).join(' ');
+    }
+
+    wrap.innerHTML = `
+      <div class="group-h">Chores due today</div>
+      ${choresToday.length ? `<ul class="list">${choresToday.map(c => `<li class="item">${choreItemHtml(c)}</li>`).join('')}</ul>` : '<div class="empty-state">Nothing due today.</div>'}
+
+      <div class="group-h">Today's meals</div>
+      <div class="item" style="flex-direction:column; align-items:stretch; gap:8px;">
+        <div><strong>Breakfast:</strong> ${mealLine('breakfast')}</div>
+        <div><strong>Lunch:</strong> ${mealLine('lunch')}</div>
+        <div><strong>Dinner:</strong> ${mealLine('dinner')}</div>
+      </div>
+
+      <div class="group-h">Pantry attention</div>
+      ${(expiring.length + lowStock.length) === 0 ? '<div class="empty-state">Nothing low or expiring.</div>' :
+        `<div class="item-meta" style="gap:10px; padding:6px 0;">
+          ${expiring.map(p => `<span class="tag red">${escapeHtml(p.item)} expiring</span>`).join('')}
+          ${lowStock.map(p => `<span class="tag amber">${escapeHtml(p.item)} low</span>`).join('')}
+        </div>`}
+
+      <div class="group-h">Coming up</div>
+      ${upcoming.length ? `<ul class="list">${upcoming.map(c => `<li class="item"><span class="dot amber"></span><div class="item-body"><div class="item-title">${escapeHtml(c.title)}</div><div class="item-meta"><span class="tag blue">${formatDate(c.date)}</span></div></div></li>`).join('')}</ul>` : '<div class="empty-state">Nothing on the calendar.</div>'}
+
+      <div class="group-h">Maintenance</div>
+      ${openMaint.length ? `<div class="item-meta" style="padding:6px 0;">${openMaint.length} open issue${openMaint.length===1?'':'s'}</div>` : '<div class="empty-state">Nothing open.</div>'}
+    `;
+  }
+  document.getElementById('btn-today-pdf').addEventListener('click', () => {
+    if(!window.jspdf){ alert('PDF library did not load — check your internet connection and try again.'); return; }
+    const { jsPDF } = window.jspdf; const doc = new jsPDF();
+    const today = todayISO();
+    doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.text(PROFILE_META[PROFILE].name + ' — ' + new Date().toLocaleDateString(), 14, 18);
+    let y = 30;
+    function section(title, lines){
+      doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.text(title, 14, y); y += 8;
+      doc.setFont('helvetica','normal'); doc.setFontSize(11);
+      if(lines.length === 0){ doc.text('None', 18, y); y += 7; }
+      else lines.forEach(l => { doc.text(l, 18, y); y += 7; if(y > 280){ doc.addPage(); y = 20; } });
+      y += 4;
+    }
+    section('Chores due today', STORE.chores.filter(c => !c.done && c.due && c.due <= today).map(c => '\u2610 ' + c.task + (c.assignee ? ' (' + c.assignee + ')' : '')));
+    const jsDay = new Date().getDay(); const mpIdx = jsDay === 0 ? 6 : jsDay - 1;
+    const mealsToday = MEALPLAN[mpIdx];
+    const mealLines = MEALS.map(m => {
+      const slot = mealsToday[m];
+      let val = 'not planned';
+      if(slot.onCampus) val = 'on campus'; else if(slot.leftovers) val = 'leftovers';
+      else if(slot.recipeIds && slot.recipeIds.length) val = slot.recipeIds.map(id => { const r = STORE.recipes.find(x=>x.id===id); return r?r.name:''; }).filter(Boolean).join(' + ');
+      return m.charAt(0).toUpperCase()+m.slice(1) + ': ' + val;
+    });
+    section("Today's meals", mealLines);
+    section('Upcoming events', [...STORE.calendar].filter(c => c.date >= today).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,5).map(c => c.title + ' — ' + formatDate(c.date)));
+    section('Open maintenance', STORE.maintenance.filter(m => m.status !== 'resolved').map(m => m.title + ' (' + m.status + ')'));
+    doc.save('today-summary.pdf');
+  });
+
+  /* ================= INIT ================= */
+  function renderAll(){
+    renderChores(); renderShopping(); renderPantry(); renderRecipes(); renderDrinks(); renderMealplan();
+    renderRoom(); renderClothes(); renderLaundry(); renderCalendar(); renderMaintenance(); renderInfo();
+    renderToday();
+    checkBackupBanner();
+  }
+
+  /* ================= AUTH ================= */
+  const loginForm = document.getElementById('login-form');
+  const loginError = document.getElementById('login-error');
+  const loginGate = document.getElementById('login-gate');
+  const appBoard = document.getElementById('app-board');
+
+  loginForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    loginError.textContent = '';
+    const submitBtn = document.getElementById('login-submit');
+    submitBtn.disabled = true; submitBtn.textContent = 'Signing in…';
+    try{
+      await signInWithEmailAndPassword(auth, document.getElementById('login-email').value.trim(), document.getElementById('login-password').value);
+    }catch(err){
+      loginError.textContent = 'Could not sign in — check your email and password.';
+      submitBtn.disabled = false; submitBtn.textContent = 'Sign In';
+    }
+  });
+
+  document.getElementById('btn-sign-out').addEventListener('click', () => { signOut(auth); });
+
+  onAuthStateChanged(auth, async user => {
+    if(user){
+      loginGate.style.display = 'none';
+      appBoard.style.display = '';
+      CLOUD_UID = user.uid;
+      try{
+        await migrateLocalStorageIfEmpty(CLOUD_UID);
+        await fetchAllDocs(CLOUD_UID);
+        attachLiveSync(CLOUD_UID);
+      }catch(e){ console.error('startup sync failed', e); }
+      document.documentElement.setAttribute('data-profile', PROFILE);
+      loadAll(); applyTheme(); renderCrest(); renderAll();
+    } else {
+      CLOUD_UID = null;
+      loginGate.style.display = 'flex';
+      appBoard.style.display = 'none';
+      const submitBtn = document.getElementById('login-submit');
+      submitBtn.disabled = false; submitBtn.textContent = 'Sign In';
+    }
+  });
+})();
+</script>
+</body>
+</html>
