@@ -1,0 +1,39 @@
+// Garrett Davidsen: home screen widget and share sheet, for the free Scriptable app.
+// Run it once inside Scriptable to sign in. Your password is used that one time and never saved.
+const KEY = 'AIzaSyCkCuGOe1pDQ8-gpRCpR7SsTQB1x261j_c', DB = 'https://firestore.googleapis.com/v1/projects/foster-2a5a3/databases/(default)/documents/users/', APP = 'https://gd341550.github.io/house-board295/', KC = 'garrett-davidsen';
+const ink = new Color('#3A0A1E'), lemon = new Color('#F4E53D'), soft = new Color('#75505F');
+const pad = n => String(n).padStart(2, '0'), iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+async function send(url, method, body, head) { const r = new Request(url); r.method = method; r.headers = { 'Content-Type': 'application/json', ...(head || {}) }; if (body) r.body = JSON.stringify(body); const j = await r.loadJSON(); if (j.error) throw new Error(j.error.message || 'That did not work'); return j; }
+async function signIn() {
+  const a = new Alert(); a.title = 'Sign in'; a.message = 'Use the same email and password as the app.'; a.addTextField('Email'); a.addSecureTextField('Password'); a.addAction('Sign in'); a.addCancelAction('Cancel'); if (await a.presentAlert() < 0) return null;
+  const j = await send('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + KEY, 'POST', { email: a.textFieldValue(0).trim(), password: a.textFieldValue(1), returnSecureToken: true }); Keychain.set(KC, JSON.stringify({ r: j.refreshToken, u: j.localId })); return { t: j.idToken, u: j.localId };
+}
+async function login(ask) {
+  if (Keychain.contains(KC)) { try { const k = JSON.parse(Keychain.get(KC)), r = new Request('https://securetoken.googleapis.com/v1/token?key=' + KEY); r.method = 'POST'; r.headers = { 'Content-Type': 'application/x-www-form-urlencoded' }; r.body = 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(k.r); const j = await r.loadJSON(); if (j.id_token) return { t: j.id_token, u: j.user_id }; if (j.error && /TOKEN_EXPIRED|INVALID_REFRESH|USER_/.test(j.error.message || '')) Keychain.remove(KC); } catch (e) { if (!ask) throw e; } }
+  return ask ? await signIn() : null;
+}
+const val = v => !v ? null : 'mapValue' in v ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, val(x)])) : 'arrayValue' in v ? (v.arrayValue.values || []).map(val) : 'integerValue' in v ? +v.integerValue : 'doubleValue' in v ? v.doubleValue : 'nullValue' in v ? null : Object.values(v)[0];
+const fm = FileManager.local(), CACHE = fm.joinPath(fm.documentsDirectory(), 'garrett-widget.json');
+async function read(me) { try { const j = await send(DB + me.u + '/store/gd_widget', 'GET', null, { Authorization: 'Bearer ' + me.t }), v = val(j.fields.items).now.v; fm.writeString(CACHE, JSON.stringify(v)); return v; } catch (e) { if (fm.fileExists(CACHE)) return JSON.parse(fm.readString(CACHE)); throw e; } }
+async function share(me) {
+  const L = [...(args.urls || []).map(u => ({ url: String(u), text: '' })), ...(args.plainTexts || []).map(t => ({ url: '', text: String(t) }))]; if (!L.length) return false; const seen = {}, F = {}, mask = []; let n = 0;
+  for (const x of L) { const k = x.url || x.text; if (seen[k]) continue; seen[k] = 1; const id = 'sh' + Date.now().toString(36) + n++, now = String(Date.now()); F[id] = { mapValue: { fields: { id: { stringValue: id }, url: { stringValue: x.url }, text: { stringValue: x.text.slice(0, 2000) }, at: { integerValue: now }, _u: { integerValue: now } } } }; mask.push('updateMask.fieldPaths=items.' + id); }
+  await send(DB + me.u + '/store/gd_inbox?' + mask.join('&'), 'PATCH', { fields: { items: { mapValue: { fields: F } } } }, { Authorization: 'Bearer ' + me.t }); return n;
+}
+const line = (s, t, size, w, c, n) => { const x = s.addText(t); x.font = w ? Font.boldSystemFont(size) : Font.systemFont(size); x.textColor = c || ink; x.lineLimit = n || 1; x.minimumScaleFactor = .7; return x; };
+const clock = t => { const [h, m] = t.split(':').map(Number); return ((h + 11) % 12 + 1) + (m ? ':' + pad(m) : '') + (h < 12 ? 'am' : 'pm'); };
+function draw(v, small) {
+  const w = new ListWidget(), now = new Date(), d = iso(now), D = v && (v.days || []).find(x => x.d === d), hm = pad(now.getHours()) + ':' + pad(now.getMinutes()), mon = new Date(now); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7); w.url = APP; w.backgroundColor = Color.white(); w.setPadding(0, 0, 0, 0); w.refreshAfterDate = new Date(Date.now() + 30 * 6e4);
+  const row = small ? w : w.addStack(); if (!small) row.layoutHorizontally(); const M = v && v.money, cash = M ? (M.week === iso(mon) ? M.left : M.next) : null;
+  const L = row.addStack(); L.layoutVertically(); L.backgroundColor = lemon; L.setPadding(12, 14, 12, 12); if (!small) L.size = new Size(138, 0); line(L, 'Left this week', 12, true); line(L, M ? (cash < 0 ? '-$' : '$') + Math.abs(cash) : '--', small ? 32 : 36, true); L.addSpacer(small ? 4 : null); line(L, 'Dinner', 12, true); line(L, (D && D.dinner) || 'Not planned', 14, false, ink, 2); if (small) { L.addSpacer(); }
+  const T = D ? (D.items || []).filter(x => !x.tm || x.tm >= hm) : []; if (small) { const x = T[0]; line(L, x ? (x.tm ? clock(x.tm) + ' ' : '') + x.t : 'Nothing else today', 12, true, ink, 2); return w; }
+  const R = row.addStack(); R.layoutVertically(); R.setPadding(12, 14, 12, 12); line(R, now.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }), 13, true); R.addSpacer(5); if (!T.length) line(R, D ? 'Nothing else today' : 'Open the app to refresh', 14, false, soft, 2); T.slice(0, 4).forEach(x => { const s = R.addStack(); s.spacing = 6; if (x.tm) line(s, clock(x.tm), 13, true); line(s, x.t, 13); R.addSpacer(4); }); R.addSpacer(); row.addSpacer(); return w;
+}
+async function main() {
+  const wid = config.runsInWidget, sheet = config.runsInActionExtension; let me;
+  try { try { me = await login(!wid); } catch (e) { if (wid && fm.fileExists(CACHE)) { Script.setWidget(draw(JSON.parse(fm.readString(CACHE)), config.widgetFamily === 'small')); return; } throw e; } if (!me) { if (wid) { const w = new ListWidget(); w.backgroundColor = lemon; line(w, 'Open Scriptable and run this once to sign in.', 14, true, ink, 4); Script.setWidget(w); } return; }
+    if (sheet) { const n = await share(me), a = new Alert(); a.title = n ? 'Sent to Garrett Davidsen' : 'Nothing to send'; a.message = n ? 'Sort it on Today next time you open the app.' : 'Share a link or some text.'; a.addAction('OK'); await a.presentAlert(); return; }
+    const v = await read(me), w = draw(v, wid && config.widgetFamily === 'small'); if (wid) Script.setWidget(w); else await w.presentMedium();
+  } catch (e) { if (wid) { const w = new ListWidget(); w.backgroundColor = lemon; line(w, 'Could not load. It tries again soon.', 14, true, ink, 3); Script.setWidget(w); } else { const a = new Alert(); a.title = 'That did not work'; a.message = /INVALID|EMAIL|PASSWORD/.test(e.message) ? 'That email and password do not match.' : e.message; a.addAction('OK'); await a.presentAlert(); } }
+}
+await main(); Script.complete();

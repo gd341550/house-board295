@@ -1,8 +1,8 @@
-const V = 'gd-3ce552c330', FILES = ["./","app.js","art/bagel.svg","art/bowl.svg","art/burger.svg","art/drink.svg","art/house-nyc.svg","art/house-pv.svg","art/house.svg","art/jax.svg","art/jerk.svg","art/m-bed.svg","art/m-clothes.svg","art/m-dishes.svg","art/m-dust.svg","art/m-mirror.svg","art/m-pizza.svg","art/m-socks.svg","art/m-spill.svg","art/m-trash.svg","art/m-tub.svg","art/map.svg","art/nyc.svg","art/pasta.svg","art/pizza.svg","art/plate.svg","art/salad.svg","art/smoothie.svg","art/soup.svg","art/steak.svg","art/tacos.svg","icon-180.png","icon-192.png","icon-512.png","index.html","manifest.json","notch.woff2","text.woff2"];
+const V = 'gd-9f9e0ee927', FILES = ["./","app.js","bagel.svg","bowl.svg","burger.svg","drink.svg","house-nyc.svg","house-pv.svg","house.svg","icon-180.png","icon-192.png","icon-512.png","index.html","jax.svg","jerk.svg","m-bed.svg","m-clothes.svg","m-dishes.svg","m-dust.svg","m-mirror.svg","m-pizza.svg","m-socks.svg","m-spill.svg","m-trash.svg","m-tub.svg","manifest.json","map.svg","notch.woff2","nyc.svg","pasta.svg","pizza.svg","plate.svg","salad.svg","smoothie.svg","soup.svg","steak.svg","tacos.svg","text.woff2","widget.txt"];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('gd-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/api/')) return;
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/api/') || u.pathname.endsWith('/old.html')) return;
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request).then(q => { if (q.ok) { const c = q.clone(); caches.open(V).then(k => k.put(e.request, c)); } return q; }).catch(() => e.request.mode === 'navigate' ? caches.match('./') : Response.error())));
 });

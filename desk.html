@@ -158,7 +158,7 @@
     transform: rotate(-4deg);
     opacity: 0.9;
   }
-  .pc-arestag {
+  .pc-bdctag {
     position: absolute;
     top: 12px; right: 14px;
     font-family: var(--font-mono);
@@ -279,12 +279,12 @@
 
   const TERMS = [
     {id:'unitranche', cat:'Structure', term:'Unitranche', def:'A single blended-rate loan that combines first-lien and second-lien (or mezzanine) risk into one facility, simplifying the capital stack for the borrower while the lender internally allocates risk via an AAL.', ex:'AAL = Agreement Among Lenders, splits the unitranche into a "first-out" and "last-out" tranche for the lenders themselves.'},
-    {id:'firstlien', cat:'Structure', term:'First Lien Debt', def:'Senior secured debt with the first claim on collateral in a default. Lowest risk, lowest yield in the capital structure.', ex:'ARCC\'s largest asset class — roughly 61% of its portfolio at fair value is first lien senior secured.'},
+    {id:'firstlien', cat:'Structure', term:'First Lien Debt', def:'Senior secured debt with the first claim on collateral in a default. Lowest risk, lowest yield in the capital structure.', ex:'Usually the largest asset class at big direct lenders.'},
     {id:'secondlien', cat:'Structure', term:'Second Lien Debt', def:'Secured debt subordinate to first lien on collateral claims, but senior to unsecured/mezzanine. Higher yield to compensate for lower recovery priority.', ex:'Often priced SOFR + 750–950bps.'},
     {id:'mezz', cat:'Structure', term:'Mezzanine Debt', def:'Subordinated, often unsecured financing that sits between senior debt and equity, usually with a higher coupon plus warrants or an equity kicker.', ex:'Common in deals needing extra leverage beyond what senior lenders will provide.'},
-    {id:'sponsor', cat:'Players', term:'Sponsor-Backed', def:'A company owned by a private equity firm (the "sponsor"), which is the typical borrower profile for direct lenders like Ares.', ex:'Sponsor equity checks are a key underwriting comfort for direct lenders.'},
-    {id:'mm', cat:'Players', term:'Middle Market', def:'Companies generally with $10M–$100M+ EBITDA, too small for the broadly syndicated loan (BSL) market, which is where direct lenders compete.', ex:'ARCC targets companies with roughly $10M–$250M of EBITDA.'},
-    {id:'bdc', cat:'Ares & ARCC', term:'BDC (Business Development Company)', def:'A closed-end investment vehicle, regulated under the Investment Company Act of 1940, that lends to private middle-market companies and is often used by direct lenders as a funding vehicle.', ex:'Ares Capital Corporation (ARCC) is the largest publicly traded BDC in the U.S.'},
+    {id:'sponsor', cat:'Players', term:'Sponsor-Backed', def:'A company owned by a private equity firm (the "sponsor"), which is the typical borrower profile for direct lenders.', ex:'Sponsor equity checks are a key underwriting comfort for direct lenders.'},
+    {id:'mm', cat:'Players', term:'Middle Market', def:'Companies generally with $10M–$100M+ EBITDA, too small for the broadly syndicated loan (BSL) market, which is where direct lenders compete.', ex:'Many direct lenders target companies with roughly $10M–$250M of EBITDA.'},
+    {id:'bdc', cat:'BDCs', term:'BDC (Business Development Company)', def:'A closed-end investment vehicle, regulated under the Investment Company Act of 1940, that lends to private middle-market companies and is often used by direct lenders as a funding vehicle.', ex:'Many BDCs trade on public exchanges, so anyone can read their filings.'},
     {id:'club', cat:'Players', term:'Club Deal', def:'A financing provided by a small group of lenders who negotiate directly with the borrower, rather than broadly syndicating the loan to the market.', ex:'Typical structure for large unitranche deals split among 2–4 direct lenders.'},
     {id:'agent', cat:'Players', term:'Administrative Agent', def:'The lender (often the lead direct lender) responsible for administering the credit agreement, collecting payments, and coordinating among lenders.', ex:'The agent role usually goes to the largest hold or lead arranger.'},
     {id:'covlite', cat:'Covenants', term:'Covenant-Lite', def:'A loan structure that excludes maintenance covenants, leaving only incurrence covenants — common in the BSL market, less common in direct lending, which prizes covenant protection.', ex:'Direct lenders differentiate themselves partly by insisting on maintenance covenants.'},
@@ -294,8 +294,8 @@
     {id:'crossdef', cat:'Covenants', term:'Cross-Default', def:'A provision making default on one debt obligation automatically trigger default on another, protecting lenders from being subordinated by other creditors\' actions.', ex:'Prevents a borrower from selectively defaulting on one lender while staying current with others.'},
     {id:'mac', cat:'Covenants', term:'MAC Clause', def:'"Material Adverse Change" clause allowing a lender to walk away from a commitment (or call a default) if the borrower\'s business materially deteriorates before closing or during the loan.', ex:'Heavily negotiated — sponsors push for narrow, objective MAC definitions.'},
     {id:'intercred', cat:'Covenants', term:'Intercreditor Agreement', def:'A contract among lenders of different seniority (first lien, second lien) governing lien priority, payment waterfall, and standstill rights in a workout.', ex:'Critical in unitranche deals with an internal AAL between first-out and last-out lenders.'},
-    {id:'leverage', cat:'Metrics', term:'Total Net Leverage Ratio', def:'(Total Debt − Cash) ÷ EBITDA. The core sizing and covenant metric in private credit, indicating how many years of cash flow it would take to repay debt.', ex:'ARCC\'s portfolio-wide weighted average net leverage was approximately 5.6x in recent filings.'},
-    {id:'icr', cat:'Metrics', term:'Interest Coverage Ratio', def:'EBITDA ÷ Cash Interest Expense. Measures how comfortably a borrower can service interest payments from operating cash flow.', ex:'ARCC\'s portfolio-wide weighted average interest coverage has run around 2.0x–2.2x recently.'},
+    {id:'leverage', cat:'Metrics', term:'Total Net Leverage Ratio', def:'(Total Debt − Cash) ÷ EBITDA. The core sizing and covenant metric in private credit, indicating how many years of cash flow it would take to repay debt.', ex:'Large lenders report portfolio averages around 5x to 6x.'},
+    {id:'icr', cat:'Metrics', term:'Interest Coverage Ratio', def:'EBITDA ÷ Cash Interest Expense. Measures how comfortably a borrower can service interest payments from operating cash flow.', ex:'Portfolio averages around 2.0x are common at large lenders.'},
     {id:'fccr', cat:'Metrics', term:'Fixed Charge Coverage Ratio', def:'(EBITDA − Capex − Cash Taxes) ÷ (Interest + Scheduled Principal Payments). A stricter coverage test than ICR since it captures debt amortization and capex.', ex:'Often the binding maintenance covenant in a credit agreement.'},
     {id:'dscr', cat:'Metrics', term:'Debt Service Coverage Ratio', def:'Cash Flow Available for Debt Service ÷ Total Debt Service (interest + principal). Common in asset-based and real estate-adjacent credit.', ex:'Lenders often require a minimum DSCR of 1.20x–1.35x.'},
     {id:'ebitdaadj', cat:'Metrics', term:'Adjusted EBITDA', def:'Reported EBITDA plus add-backs (one-time costs, synergies, management fees) that sponsors argue should be excluded — inflating the metric leverage is measured against.', ex:'Aggressive add-backs are a classic due diligence flag for direct lenders.'},
@@ -313,22 +313,22 @@
     {id:'coc', cat:'Covenants', term:'Change of Control', def:'A provision requiring the borrower to offer to repay the loan (often at 101) if ownership of the company changes, e.g., in a sale to a new sponsor.', ex:'Protects lenders from underwriting one sponsor and ending up with a riskier owner.'},
     {id:'recovery', cat:'Metrics', term:'Recovery Rate', def:'The percentage of principal a lender expects to recover in a default/workout scenario, driven by seniority and collateral value.', ex:'First lien loans historically recover far more than unsecured/subordinated debt.'},
     {id:'yieldtoworst', cat:'Pricing', term:'Yield to Worst', def:'The lowest potential yield a lender could receive across all call/prepayment scenarios, used as the conservative return estimate on a loan.', ex:'Accounts for OID, call protection, and the earliest realistic prepayment date.'},
-    {id:'sdlp', cat:'Ares & ARCC', term:'SDLP (Senior Direct Lending Program)', def:'ARCC\'s joint venture with Varagon Capital Partners that co-invests alongside Varagon\'s clients in first lien senior secured loans — including unitranche loans — to U.S. middle-market companies.', ex:'Lets ARCC participate in larger deals without holding the full position on its own balance sheet.'},
-    {id:'nonaccrual', cat:'Ares & ARCC', term:'Non-Accrual Status', def:'When a portfolio company stops paying interest or principal as contracted, the lender stops accruing income on that investment for GAAP purposes.', ex:'Non-accruals as a % of the portfolio (at cost or fair value) is a headline credit-quality metric BDCs report every quarter.'},
-    {id:'investgrade', cat:'Ares & ARCC', term:'Internal Investment Rating (1–5)', def:'ARCC\'s internal risk-rating scale for each portfolio investment, where 1 represents the most favorable outlook relative to underwriting expectations and 5 the least favorable.', ex:'A high proportion of the portfolio rated "Grade 1" signals strong overall credit quality.'},
-    {id:'spillover', cat:'Ares & ARCC', term:'Spillover Income', def:'Taxable income earned in one year that a BDC carries forward and distributes to shareholders in a later year, while still satisfying RIC distribution requirements.', ex:'Spillover income is often disclosed on a per-share basis as a cushion supporting future dividends.'},
-    {id:'nav', cat:'Ares & ARCC', term:'NAV per Share', def:'A BDC\'s total assets minus liabilities, divided by shares outstanding — the key book-value benchmark investors compare against the trading price.', ex:'A BDC trading above NAV trades at a "premium"; below NAV, a "discount."'},
-    {id:'coreeps', cat:'Ares & ARCC', term:'Core EPS', def:'A BDC\'s non-GAAP earnings measure that strips out unrealized gains/losses and other one-time items, used to judge whether earnings are covering the dividend.', ex:'Analysts watch Core EPS relative to the declared dividend each quarter as a coverage signal.'},
-    {id:'ric', cat:'Ares & ARCC', term:'RIC (Regulated Investment Company)', def:'A tax election under Subchapter M of the Internal Revenue Code requiring a BDC to distribute at least 90% of taxable income to shareholders annually in exchange for avoiding corporate-level tax.', ex:'RIC status is why BDCs pay out most of their income as dividends rather than retaining it.'},
-    {id:'gics', cat:'Ares & ARCC', term:'GICS Classification', def:'The Global Industry Classification Standard, developed by MSCI and S&P, used to categorize a portfolio company\'s sector exposure in investor disclosures.', ex:'ARCC discloses portfolio industry concentration (e.g., Software & Services) using GICS sectors.'},
-    {id:'wtdyield', cat:'Ares & ARCC', term:'Weighted Average Yield', def:'The blended yield across a BDC\'s debt portfolio, weighted by the fair value or cost of each investment.', ex:'Reported separately for the debt-only portfolio versus the total portfolio including equity.'},
-    {id:'concentration', cat:'Ares & ARCC', term:'Issuer Concentration', def:'The percentage of total portfolio fair value attributable to a single borrower, monitored closely to avoid overexposure to any one credit.', ex:'ARCC\'s average position size is a small fraction of its total portfolio, reflecting deliberate diversification.'},
-    {id:'coinvest', cat:'Ares & ARCC', term:'Co-Investment', def:'When multiple funds or vehicles — for example ARCC and a joint-venture vehicle like the SDLP — invest side-by-side in the same loan, sharing the economics pro rata.', ex:'Co-investment lets a manager size up larger deals across several funds while keeping any one vehicle\'s exposure in check.'},
+    {id:'sdlp', cat:'BDCs', term:'Joint Venture Loan Program', def:'A joint venture between a BDC and a partner that co-invests in first lien senior secured loans, including unitranche loans, to middle-market companies.', ex:'Lets a BDC participate in larger deals without holding the full position on its own balance sheet.'},
+    {id:'nonaccrual', cat:'BDCs', term:'Non-Accrual Status', def:'When a portfolio company stops paying interest or principal as contracted, the lender stops accruing income on that investment for GAAP purposes.', ex:'Non-accruals as a % of the portfolio (at cost or fair value) is a headline credit-quality metric BDCs report every quarter.'},
+    {id:'investgrade', cat:'BDCs', term:'Internal Investment Rating (1–5)', def:'A lender\'s internal risk-rating scale for each portfolio investment, where 1 represents the most favorable outlook relative to underwriting expectations and 5 the least favorable.', ex:'A high proportion of the portfolio rated "Grade 1" signals strong overall credit quality.'},
+    {id:'spillover', cat:'BDCs', term:'Spillover Income', def:'Taxable income earned in one year that a BDC carries forward and distributes to shareholders in a later year, while still satisfying RIC distribution requirements.', ex:'Spillover income is often disclosed on a per-share basis as a cushion supporting future dividends.'},
+    {id:'nav', cat:'BDCs', term:'NAV per Share', def:'A BDC\'s total assets minus liabilities, divided by shares outstanding — the key book-value benchmark investors compare against the trading price.', ex:'A BDC trading above NAV trades at a "premium"; below NAV, a "discount."'},
+    {id:'coreeps', cat:'BDCs', term:'Core EPS', def:'A BDC\'s non-GAAP earnings measure that strips out unrealized gains/losses and other one-time items, used to judge whether earnings are covering the dividend.', ex:'Analysts watch Core EPS relative to the declared dividend each quarter as a coverage signal.'},
+    {id:'ric', cat:'BDCs', term:'RIC (Regulated Investment Company)', def:'A tax election under Subchapter M of the Internal Revenue Code requiring a BDC to distribute at least 90% of taxable income to shareholders annually in exchange for avoiding corporate-level tax.', ex:'RIC status is why BDCs pay out most of their income as dividends rather than retaining it.'},
+    {id:'gics', cat:'BDCs', term:'GICS Classification', def:'The Global Industry Classification Standard, developed by MSCI and S&P, used to categorize a portfolio company\'s sector exposure in investor disclosures.', ex:'BDCs disclose portfolio industry concentration (e.g., Software & Services) using GICS sectors.'},
+    {id:'wtdyield', cat:'BDCs', term:'Weighted Average Yield', def:'The blended yield across a BDC\'s debt portfolio, weighted by the fair value or cost of each investment.', ex:'Reported separately for the debt-only portfolio versus the total portfolio including equity.'},
+    {id:'concentration', cat:'BDCs', term:'Issuer Concentration', def:'The percentage of total portfolio fair value attributable to a single borrower, monitored closely to avoid overexposure to any one credit.', ex:'A diversified lender keeps its average position to a small fraction of the total portfolio.'},
+    {id:'coinvest', cat:'BDCs', term:'Co-Investment', def:'When multiple funds or vehicles — for example a BDC and a joint-venture vehicle — invest side-by-side in the same loan, sharing the economics pro rata.', ex:'Co-investment lets a manager size up larger deals across several funds while keeping any one vehicle\'s exposure in check.'},
   ];
 
   const CATS = [...new Set(TERMS.map(t=>t.cat))];
 
-  const TICKER_ITEMS = ['ARCC — LARGEST PUBLICLY TRADED BDC','FIRST LIEN ~61% OF PORTFOLIO','SOFTWARE & SERVICES ~24% OF PORTFOLIO','WTD AVG NET LEVERAGE ~5.6x','WTD AVG INTEREST COVERAGE ~2.0x–2.2x','TARGET EBITDA $10M–$250M','COMMITMENTS $20M–$200M (UP TO $400M)','SOFR + 550bps, 1.00% FLOOR','CALL PROTECTION 102/101/100'];
+  const TICKER_ITEMS = ['ILLUSTRATIVE DIRECT LENDING FIGURES','FIRST LIEN ~61% OF PORTFOLIO','SOFTWARE & SERVICES ~24% OF PORTFOLIO','WTD AVG NET LEVERAGE ~5.6x','WTD AVG INTEREST COVERAGE ~2.0x–2.2x','TARGET EBITDA $10M–$250M','COMMITMENTS $20M–$200M (UP TO $400M)','SOFR + 550bps, 1.00% FLOOR','CALL PROTECTION 102/101/100'];
 
   const DEAL_WORDS = ['Leverage','Coverage','Covenant','Unitranche','Cushion','Bullet','Sponsor','Origination','Diligence','Workout','Amortize','Ceiling'];
   const INDUSTRIES = ['Software & Services','Diversified Financials','Health Care Services','Commercial & Professional Services','Insurance Services','Power Generation & Infrastructure','Consumer Services','Capital Goods','Media & Entertainment'];
@@ -490,7 +490,7 @@
   // ---------------- Glossary ----------------
   function buildGlossary(){
     const wrap = el('<div></div>');
-    wrap.appendChild(el(`<div><div class="pc-h1">Glossary</div><div class="pc-sub">${TERMS.length} DIRECT LENDING, PRIVATE CREDIT &amp; ARES/ARCC TERMS</div></div>`));
+    wrap.appendChild(el(`<div><div class="pc-h1">Glossary</div><div class="pc-sub">${TERMS.length} DIRECT LENDING, PRIVATE CREDIT &amp; BDC TERMS</div></div>`));
     const filterbar = el('<div class="pc-filterbar"></div>');
     ['All',...CATS].forEach(c=>{
       const chip = el(`<button class="pc-chip ${activeCat===c?'active':''}">${c}</button>`);
@@ -501,10 +501,10 @@
     const list = activeCat==='All' ? TERMS : TERMS.filter(t=>t.cat===activeCat);
     list.forEach(t=>{
       const mastered = boxOf(t.id) >= 4;
-      const isAres = t.cat === 'Ares & ARCC';
+      const isBdc = t.cat === 'BDCs';
       const card = el(`
         <div class="pc-card">
-          ${mastered ? '<div class="pc-stamp">MASTERED</div>' : (isAres ? '<div class="pc-arestag">ARES / ARCC</div>' : '')}
+          ${mastered ? '<div class="pc-stamp">MASTERED</div>' : (isBdc ? '<div class="pc-bdctag">BDC</div>' : '')}
           <div class="pc-term-row">
             <div>
               <div class="pc-term">${t.term}</div>
@@ -1125,7 +1125,7 @@
     const marketPosition = pickOne(MARKET_POSITIONS);
     const demandDrivers = DEMAND_BY_INDUSTRY[industry] || DEMAND_BY_INDUSTRY['Other'];
     const investmentHighlights = pickN(profile.highlights || GENERIC_HIGHLIGHTS, 3);
-    const overview = `${sponsorName} has agreed to acquire ${name}, a middle-market provider of ${productLines.join(', ')}, serving ${customerType} — and is presenting the opportunity to Ares for debt financing. Founded in ${foundedYear} and headquartered in ${hqCity}, the company operates ${siteCount} site${siteCount>1?'s':''} across ${statesCount} state${statesCount>1?'s':''} and employs approximately ${employees} people.`;
+    const overview = `${sponsorName} has agreed to acquire ${name}, a middle-market provider of ${productLines.join(', ')}, serving ${customerType} — and is presenting the opportunity to a direct lender for debt financing. Founded in ${foundedYear} and headquartered in ${hqCity}, the company operates ${siteCount} site${siteCount>1?'s':''} across ${statesCount} state${statesCount>1?'s':''} and employs approximately ${employees} people.`;
 
     return { name, industry, productLines, customerType, contractType, region, hqCity, naics,
       revenues, grossMarginPct, fixedCosts, dna, capex, nwc, entryEbitda,
@@ -1229,7 +1229,7 @@
             <div class="pc-term">${c.name}</div>
             <div class="pc-cat">${c.industry} · HQ: ${c.hqCity} · ${c.statesCount} state${c.statesCount>1?'s':''}, ${c.siteCount} site${c.siteCount>1?'s':''}</div>
           </div>
-          <div class="pc-arestag">LENDER ONE-PAGER</div>
+          <div class="pc-bdctag">LENDER ONE-PAGER</div>
         </div>
         <div class="pc-def" style="margin-top:10px;">${c.overview}</div>
 
@@ -1237,7 +1237,7 @@
         <div class="pc-def">
           <b>Founded:</b> ${c.foundedYear} &nbsp;·&nbsp; <b>Employees:</b> ~${c.employees} &nbsp;·&nbsp; <b>NAICS:</b> ${c.naics}<br/>
           <b>Ownership:</b> ${c.ownership}<br/>
-          <b>Why Ares Is Being Approached:</b> ${c.sponsorName} is seeking financing to ${c.dealRationale}.
+          <b>Why a Lender Is Being Approached:</b> ${c.sponsorName} is seeking financing to ${c.dealRationale}.
         </div>
 
         <div class="pc-sectionlabel" style="font-size:13px;margin:14px 0 6px;">Investment Highlights</div>
@@ -1327,7 +1327,7 @@
 
   function buildTrancheSelector(cs, flKey, slKey, onChange){
     const wrap = el('<div class="pc-exercise"></div>');
-    wrap.appendChild(el(`<h3>Structure the financing Ares would offer</h3>`));
+    wrap.appendChild(el(`<h3>Structure the financing you would offer</h3>`));
     wrap.appendChild(el(`<div class="pc-context">As the lender, decide the terms you'd underwrite. SOFR assumed at ${SOFR_BASE.toFixed(2)}%. Leverage multiples are × entry EBITDA ($${cs.company.entryEbitda.toFixed(1)}M).</div>`));
     wrap.appendChild(el(`<div style="font-family:var(--font-mono);font-size:11px;color:var(--slate);margin-top:10px;">First Lien</div>`));
     const flRow = el('<div class="pc-filterbar"></div>');
@@ -1464,7 +1464,7 @@
     const flFeeShare = totalDebt0>0 ? financingFees*(flDebt0/totalDebt0) : 0;
     const slFeeShare = totalDebt0>0 ? financingFees*(slDebt0/totalDebt0) : 0;
     function lenderFlows(debt0, feeShare, key){
-      const flows = [ -debt0 + feeShare ]; // net funded at close (fees reduce Ares's outlay / add to yield)
+      const flows = [ -debt0 + feeShare ]; // net funded at close (fees reduce the lender's outlay / add to yield)
       for (let i=0;i<5;i++){
         const y = years[i];
         let cf = key==='fl' ? (y.flBeg*y.flRate/100) + y.flAmort + y.flSweep
@@ -1523,7 +1523,7 @@
 
     // ---- Stage 1: structure selection ----
     if (!dd.generated){
-      wrap.appendChild(el(`<div class="pc-sub" style="margin-bottom:10px;">Pick the financing structure Ares would offer, then generate the model.</div>`));
+      wrap.appendChild(el(`<div class="pc-sub" style="margin-bottom:10px;">Pick the financing structure you would offer, then generate the model.</div>`));
       wrap.appendChild(buildTrancheSelector(cs, 'flIdx', 'slIdx', (cs)=>{ cs.dd.generated=false; }));
       if (dd.flIdx !== null && dd.slIdx !== null){
         wrap.appendChild(buildDDStructureCard(cs));
@@ -1760,7 +1760,7 @@
   function buildReturnsCard(cs, m){
     const dd = cs.dd;
     const wrap = el('<div class="pc-exercise"></div>');
-    wrap.appendChild(el(`<h3>Lender returns — what does Ares earn?</h3>`));
+    wrap.appendChild(el(`<h3>Lender returns — what does the lender earn?</h3>`));
     wrap.appendChild(el(`<div class="pc-context">Build each tranche's cash flows: at close, principal funded net of its share of financing fees (fees boost yield); each year, interest on the beginning balance + amortization + sweep; at exit, the remaining balance is paid off. Solve the IRR. Then the blended IRR across both, and the base recovery on the position.</div>`));
 
     const fields = [];
@@ -1836,7 +1836,7 @@
           Stress: exit multiple compresses to <b>${stressMult.toFixed(2)}x</b> (from ${cs.dd.exitMultiple.toFixed(2)}x) → exit EV <b>$${stressExitEV.toFixed(1)}M</b><br/>
           First Lien recovery: <b style="color:${flLoss?'var(--red)':'var(--green)'};">${(flRec*100).toFixed(0)}%</b> &nbsp;·&nbsp;
           Second Lien recovery: <b style="color:${slLoss?'var(--red)':'var(--green)'};">${(slRec*100).toFixed(0)}%</b><br/>
-          <span style="color:var(--slate)">${(flLoss||slLoss) ? 'Under this stress, the position takes a principal loss — exactly the scenario Ares underwrites against.' : 'Even under this stress, both tranches are fully covered by exit value.'}</span>
+          <span style="color:var(--slate)">${(flLoss||slLoss) ? 'Under this stress, the position takes a principal loss — exactly the scenario a lender underwrites against.' : 'Even under this stress, both tranches are fully covered by exit value.'}</span>
         </div>
       </div>`);
   }
@@ -2220,11 +2220,11 @@
 
   function buildPortfolioMix(){
     const wrap = el('<div></div>');
-    wrap.appendChild(el(`<div><div class="pc-h1">ARCC Portfolio Mix</div><div class="pc-sub">HOW THE ACTUAL BOOK IS SPREAD — THE CONTEXT BEHIND THE EXERCISE NUMBERS</div></div>`));
+    wrap.appendChild(el(`<div><div class="pc-h1">Portfolio Mix</div><div class="pc-sub">HOW A LARGE LENDER SPREADS ITS BOOK — THE CONTEXT BEHIND THE EXERCISE NUMBERS</div></div>`));
     wrap.appendChild(buildBarSection('Asset class (loan type)', PORTFOLIO_ASSETCLASS));
     wrap.appendChild(buildBarSection('Industry', PORTFOLIO_INDUSTRY));
     wrap.appendChild(buildBarSection('Geography', PORTFOLIO_GEO));
-    wrap.appendChild(el(`<div class="pc-illustrative">Illustrative, based on ARCC's most recent public filings and disclosures. The actual mix shifts every quarter — treat this as directional, not a live feed.</div>`));
+    wrap.appendChild(el(`<div class="pc-illustrative">Illustrative, based on the public filings of a large BDC. The actual mix shifts every quarter — treat this as directional, not a live feed.</div>`));
     return wrap;
   }
 
