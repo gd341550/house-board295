@@ -1,0 +1,2346 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="UTF-8">
+
+<title>Direct Lending Desk</title>
+
+<div id="pc-root"></div>
+<style>
+  #pc-root, #pc-root * { box-sizing: border-box; }
+  #pc-root {
+    --navy: #3A0A1E;
+    --navy-2: #4A1228;
+    --navy-3: #5A1A33;
+    --paper: #FFFFFF;
+    --paper-2: #EFF4F7;
+    --blue: #8A1F47;
+    --blue-2: #A83A62;
+    --blue-light: #E3ECF2;
+    --slate: #5A6B80;
+    --red: #8A3535;
+    --green: #2F6B4A;
+    --font-display:'Stack Sans Notch',sans-serif;
+    --font-body:'Stack Sans Text',sans-serif;
+    --font-mono:'Stack Sans Text',sans-serif;
+    background: var(--paper);
+    color: var(--navy);
+    font-family: var(--font-body);
+    min-height: 640px;
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  @font-face{font-family:'Stack Sans Notch';src:url(notch.woff2);font-weight:200 700}@font-face{font-family:'Stack Sans Text';src:url(text.woff2);font-weight:200 700}
+
+  /* ---- Ticker ---- */
+  .pc-ticker {
+    background: var(--navy);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    overflow: hidden;
+    white-space: nowrap;
+    padding: 8px 0;
+    flex-shrink: 0;
+  }
+  .pc-ticker-track {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    letter-spacing: 0.03em;
+    color: #9FC1F0;
+    animation: pc-scroll 42s linear infinite;
+    padding-left: 100%;
+  }
+  .pc-ticker-track span { margin-right: 40px; }
+  @keyframes pc-scroll { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+
+  /* ---- Promotion banner ---- */
+  .pc-promo {
+    background: var(--blue);
+    color: white;
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    letter-spacing: 0.06em;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .pc-promo button { background: none; border: 1px solid rgba(255,255,255,0.5); color: white; font-family: var(--font-mono); font-size: 12px; padding: 4px 9px; border-radius: 3px; cursor: pointer; }
+
+  /* ---- Shell ---- */
+  .pc-shell { display: flex; flex: 1; min-height: 0; }
+  .pc-nav {
+    width: 172px;
+    background: var(--navy);
+    border-right: 1px solid rgba(255,255,255,0.08);
+    padding: 18px 0;
+    flex-shrink: 0;
+    overflow-y: auto;
+  }
+  .pc-brand {
+    padding: 0 18px 16px 18px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    margin-bottom: 10px;
+  }
+  .pc-brand .logochip { background: white; border-radius: 4px; padding: 8px 10px; margin-bottom: 8px; display: inline-block; }
+  .pc-brand img { width: 88px; height: auto; display: block; }
+  .pc-brand small { display:block; font-family: var(--font-mono); font-size: 9.5px; color: #7FA3D9; letter-spacing: 0.1em; font-weight: 500;}
+  .pc-navbtn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    color: #8CA3C4;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 0.05em;
+    padding: 10px 18px;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all 0.15s ease;
+  }
+  .pc-navbtn:hover { color: white; }
+  .pc-navbtn.active { color: white; border-left-color: var(--blue-2); background: rgba(61,111,196,0.18); }
+  .pc-navbtn .n { color: #5A729C; margin-right: 8px; }
+  .pc-navrank {
+    margin: 12px 14px 0 14px;
+    padding: 10px 10px;
+    background: rgba(61,111,196,0.14);
+    border: 1px solid rgba(61,111,196,0.3);
+    border-radius: 4px;
+  }
+  .pc-navrank .rk { font-family: var(--font-display); font-weight: 700; font-size: 14px; color: white; }
+  .pc-navrank .xp { font-family: var(--font-mono); font-size: 10.5px; color: #8CA3C4; margin-top: 3px; }
+  .pc-navrank .bar { height: 5px; background: rgba(255,255,255,0.12); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .pc-navrank .fill { height: 100%; background: var(--blue-2); }
+
+  .pc-main {
+    flex: 1;
+    background: var(--paper-2);
+    color: var(--navy);
+    padding: 26px 30px;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .pc-h1 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 24.5px;
+    margin: 0 0 4px 0;
+    color: var(--navy);
+  }
+  .pc-sub { font-family: var(--font-mono); font-size: 12.5px; color: var(--slate); letter-spacing: 0.04em; margin-bottom: 20px; }
+
+  /* ---- Cards ---- */
+  .pc-card {
+    background: var(--paper);
+    border: 1px solid rgba(0,9,52,0.1);
+    border-radius: 3px;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+    position: relative;
+  }
+  .pc-stamp {
+    position: absolute;
+    top: 12px; right: 14px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--green);
+    border: 1.5px solid var(--green);
+    padding: 2px 7px;
+    border-radius: 2px;
+    transform: rotate(-4deg);
+    opacity: 0.9;
+  }
+  .pc-arestag {
+    position: absolute;
+    top: 12px; right: 14px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--blue);
+    background: var(--blue-light);
+    padding: 2px 7px;
+    border-radius: 2px;
+  }
+  .pc-term-row { display:flex; justify-content: space-between; align-items:flex-start; gap: 10px; }
+  .pc-term { font-family: var(--font-display); font-weight: 700; font-size: 18.5px; color: var(--navy); }
+  .pc-cat { font-family: var(--font-mono); font-size: 10.5px; color: var(--blue); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 2px;}
+  .pc-def { font-size: 15px; line-height: 1.55; color: #2b3a4d; margin-top: 8px; }
+  .pc-ex { font-family: var(--font-mono); font-size: 13px; color: var(--slate); margin-top: 8px; border-left: 2px solid var(--blue); padding-left: 8px; }
+
+  .pc-filterbar { display:flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+  .pc-chip {
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.05em;
+    padding: 5px 11px; border-radius: 20px; border: 1px solid var(--slate);
+    background: transparent; color: var(--slate); cursor: pointer;
+  }
+  .pc-chip.active { background: var(--navy); color: white; border-color: var(--navy); }
+
+  /* ---- Quiz ---- */
+  .pc-quizcard { background: var(--navy); color: white; border-radius: 4px; padding: 24px; margin-bottom: 16px; }
+  .pc-quiz-label { font-family: var(--font-mono); font-size: 11px; color: #7FA3D9; letter-spacing: 0.1em; margin-bottom: 10px; }
+  .pc-quiz-q { font-family: var(--font-display); font-size: 20px; line-height: 1.4; margin-bottom: 20px; }
+  .pc-opt {
+    display:block; width:100%; text-align:left; background: var(--navy-2); color: white;
+    border: 1px solid rgba(255,255,255,0.14); border-radius: 3px; padding: 11px 14px; margin-bottom: 8px;
+    font-family: var(--font-body); font-size: 15px; cursor: pointer; transition: all 0.12s ease;
+  }
+  .pc-opt:hover { border-color: var(--blue-2); }
+  .pc-opt.correct { background: rgba(47,107,74,0.4); border-color: var(--green); }
+  .pc-opt.wrong { background: rgba(138,53,53,0.4); border-color: var(--red); }
+  .pc-quiz-stats { display:flex; gap: 18px; font-family: var(--font-mono); font-size: 12.5px; color: var(--slate); margin-bottom: 12px;}
+  .pc-quiz-stats b { color: var(--navy); }
+  .pc-nextbtn {
+    background: var(--blue-2); color: white; border: none; font-family: var(--font-mono);
+    font-size: 13px; font-weight: 600; letter-spacing: 0.05em; padding: 9px 18px; border-radius: 3px; cursor: pointer; margin-top: 6px;
+  }
+  .pc-xptag { font-family: var(--font-mono); font-size: 11px; color: #7FA3D9; margin-top: 10px; }
+
+  /* ---- Exercises ---- */
+  .pc-exercise { background: var(--paper); border: 1px solid rgba(0,9,52,0.1); border-radius: 3px; padding: 18px; margin-bottom: 14px; }
+  .pc-exercise h3 { font-family: var(--font-display); font-size: 17px; margin: 0 0 6px 0; }
+  .pc-context { font-family: var(--font-mono); font-size: 12px; color: var(--blue); margin-bottom: 10px; letter-spacing: 0.03em; }
+  .pc-inputs { font-family: var(--font-mono); font-size: 14px; line-height: 2; color: #2b3a4d; }
+  .pc-inputs b { color: var(--navy); }
+  .pc-answer-row { display:flex; gap: 8px; align-items:center; margin-top: 10px; flex-wrap: wrap; }
+  .pc-answer-row input { font-family: var(--font-mono); font-size: 14.5px; padding: 7px 10px; border: 1px solid var(--slate); border-radius: 3px; width: 110px; background: white; }
+  .pc-formula-row { margin-top: 8px; }
+  .pc-formula-toggle { background: none; border: 1px dashed var(--slate); color: var(--slate); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.04em; padding: 4px 10px; border-radius: 3px; cursor: pointer; }
+  .pc-formula-toggle:hover { border-color: var(--blue); color: var(--blue); }
+  .pc-mm-toggle {
+    background: var(--paper); border: 1.5px solid var(--slate); color: var(--slate);
+    font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.03em;
+    padding: 7px 14px; border-radius: 20px; cursor: pointer; margin-bottom: 16px; display: inline-block;
+  }
+  .pc-mm-toggle.on { background: var(--navy); border-color: var(--navy); color: white; }
+  .pc-checkbtn { background: var(--navy); color: white; border: none; font-family: var(--font-mono); font-size: 12.5px; padding: 8px 14px; border-radius: 3px; cursor: pointer; }
+  .pc-feedback { font-family: var(--font-mono); font-size: 13.5px; margin-top: 8px; }
+  .pc-feedback.ok { color: var(--green); }
+  .pc-feedback.bad { color: var(--red); }
+
+  /* ---- Progress ---- */
+  .pc-statgrid { display:grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 18px; }
+  .pc-stat { background: var(--paper); border: 1px solid rgba(0,9,52,0.1); border-radius: 3px; padding: 16px; text-align:center; }
+  .pc-stat .v { font-family: var(--font-display); font-size: 29px; font-weight: 700; color: var(--navy); }
+  .pc-stat .l { font-family: var(--font-mono); font-size: 10.5px; color: var(--slate); letter-spacing: 0.08em; margin-top: 4px; }
+  .pc-barrow { display:flex; align-items:center; gap: 10px; margin-bottom: 7px; font-family: var(--font-mono); font-size: 12.5px;}
+  .pc-barrow .lbl { width: 150px; color: var(--slate); flex-shrink:0; }
+  .pc-barouter { flex:1; height: 8px; background: rgba(0,9,52,0.08); border-radius: 4px; overflow:hidden; }
+  .pc-barinner { height: 100%; background: var(--blue); }
+  .pc-barinner.navy { background: var(--navy); }
+
+  .pc-sectionlabel { font-family: var(--font-display); font-size: 17px; font-weight: 700; margin: 22px 0 10px 0; color: var(--navy); }
+
+  .pc-rankcard { background: var(--navy); color: white; border-radius: 4px; padding: 20px; margin-bottom: 18px; }
+  .pc-rankcard .rk { font-family: var(--font-display); font-size: 24.5px; font-weight: 700; }
+  .pc-rankcard .nx { font-family: var(--font-mono); font-size: 12.5px; color: #8CA3C4; margin-top: 4px; }
+  .pc-rankcard .bar { height: 8px; background: rgba(255,255,255,0.12); border-radius: 4px; margin-top: 10px; overflow: hidden; }
+  .pc-rankcard .fill { height: 100%; background: var(--blue-2); }
+  .pc-rankladder { display:flex; gap: 4px; margin-top: 14px; flex-wrap: wrap; }
+  .pc-rankpip { font-family: var(--font-mono); font-size: 10px; padding: 3px 8px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); color: #6E86AC; }
+  .pc-rankpip.done { color: white; border-color: var(--blue-2); background: rgba(61,111,196,0.3); }
+  .pc-rankpip.current { color: white; border-color: white; }
+
+  .pc-badgegrid { display:grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 18px; }
+  .pc-badge { background: var(--paper); border: 1px solid rgba(0,9,52,0.1); border-radius: 4px; padding: 14px 10px; text-align:center; opacity: 0.35; }
+  .pc-badge.earned { opacity: 1; border-color: var(--blue); background: var(--blue-light); }
+  .pc-badge .ic { font-family: var(--font-display); font-size: 22.5px; color: var(--navy); }
+  .pc-badge .nm { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.04em; color: var(--slate); margin-top: 6px; text-transform: uppercase; }
+  .pc-badge.earned .nm { color: var(--blue); }
+
+  .pc-tombwall { display:grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 10px; }
+  .pc-tomb { background: var(--navy); color: white; border-radius: 4px; padding: 14px; text-align:center; }
+  .pc-tomb .v { font-family: var(--font-display); font-size: 24.5px; font-weight: 700; }
+  .pc-tomb .l { font-family: var(--font-mono); font-size: 10px; color: #8CA3C4; letter-spacing: 0.06em; margin-top: 3px; }
+  .pc-deallog { font-family: var(--font-mono); font-size: 13px; color: #2b3a4d; }
+  .pc-deallog .row { display:flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid rgba(0,9,52,0.08); }
+  .pc-deallog .row:last-child { border-bottom: none; }
+
+  .pc-placeholder { background: var(--paper); border: 1.5px dashed rgba(0,9,52,0.25); border-radius: 4px; padding: 34px 24px; text-align: center; }
+  .pc-placeholder .pt { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; color: var(--blue); border: 1px solid var(--blue); display:inline-block; padding: 3px 10px; border-radius: 2px; margin-bottom: 14px; transform: rotate(-2deg); }
+  .pc-placeholder h3 { font-family: var(--font-display); font-size: 19px; margin: 6px 0; }
+  .pc-placeholder p { font-family: var(--font-body); font-size: 14.5px; color: var(--slate); max-width: 420px; margin: 8px auto 0 auto; line-height: 1.5; }
+
+  .pc-loading { padding: 40px; text-align:center; font-family: var(--font-mono); font-size: 13.5px; color: var(--slate); }
+  .pc-illustrative { font-family: var(--font-mono); font-size: 11px; color: var(--slate); margin-top: 14px; line-height:1.5; }
+</style>
+<script>window.storage={get:async k=>{const v=parent.__gdDesk&&parent.__gdDesk.get(k);return v?{value:v}:null},set:async(k,v)=>{parent.__gdDesk&&parent.__gdDesk.set(k,v);return true}}</script><script>
+(function(){
+  const root = document.getElementById('pc-root');
+  const LOGO_SRC = '';
+
+  const TERMS = [
+    {id:'unitranche', cat:'Structure', term:'Unitranche', def:'A single blended-rate loan that combines first-lien and second-lien (or mezzanine) risk into one facility, simplifying the capital stack for the borrower while the lender internally allocates risk via an AAL.', ex:'AAL = Agreement Among Lenders, splits the unitranche into a "first-out" and "last-out" tranche for the lenders themselves.'},
+    {id:'firstlien', cat:'Structure', term:'First Lien Debt', def:'Senior secured debt with the first claim on collateral in a default. Lowest risk, lowest yield in the capital structure.', ex:'ARCC\'s largest asset class — roughly 61% of its portfolio at fair value is first lien senior secured.'},
+    {id:'secondlien', cat:'Structure', term:'Second Lien Debt', def:'Secured debt subordinate to first lien on collateral claims, but senior to unsecured/mezzanine. Higher yield to compensate for lower recovery priority.', ex:'Often priced SOFR + 750–950bps.'},
+    {id:'mezz', cat:'Structure', term:'Mezzanine Debt', def:'Subordinated, often unsecured financing that sits between senior debt and equity, usually with a higher coupon plus warrants or an equity kicker.', ex:'Common in deals needing extra leverage beyond what senior lenders will provide.'},
+    {id:'sponsor', cat:'Players', term:'Sponsor-Backed', def:'A company owned by a private equity firm (the "sponsor"), which is the typical borrower profile for direct lenders like Ares.', ex:'Sponsor equity checks are a key underwriting comfort for direct lenders.'},
+    {id:'mm', cat:'Players', term:'Middle Market', def:'Companies generally with $10M–$100M+ EBITDA, too small for the broadly syndicated loan (BSL) market, which is where direct lenders compete.', ex:'ARCC targets companies with roughly $10M–$250M of EBITDA.'},
+    {id:'bdc', cat:'Ares & ARCC', term:'BDC (Business Development Company)', def:'A closed-end investment vehicle, regulated under the Investment Company Act of 1940, that lends to private middle-market companies and is often used by direct lenders as a funding vehicle.', ex:'Ares Capital Corporation (ARCC) is the largest publicly traded BDC in the U.S.'},
+    {id:'club', cat:'Players', term:'Club Deal', def:'A financing provided by a small group of lenders who negotiate directly with the borrower, rather than broadly syndicating the loan to the market.', ex:'Typical structure for large unitranche deals split among 2–4 direct lenders.'},
+    {id:'agent', cat:'Players', term:'Administrative Agent', def:'The lender (often the lead direct lender) responsible for administering the credit agreement, collecting payments, and coordinating among lenders.', ex:'The agent role usually goes to the largest hold or lead arranger.'},
+    {id:'covlite', cat:'Covenants', term:'Covenant-Lite', def:'A loan structure that excludes maintenance covenants, leaving only incurrence covenants — common in the BSL market, less common in direct lending, which prizes covenant protection.', ex:'Direct lenders differentiate themselves partly by insisting on maintenance covenants.'},
+    {id:'maintcov', cat:'Covenants', term:'Maintenance Covenant', def:'A covenant tested every period (e.g., quarterly) regardless of borrower action, such as a maximum leverage ratio the company must maintain at all times.', ex:'Breach gives the lender a default and negotiating leverage even without a new borrowing event.'},
+    {id:'incurcov', cat:'Covenants', term:'Incurrence Covenant', def:'A covenant tested only when the borrower takes a specific action, like incurring new debt or paying a dividend — not tested on a fixed schedule.', ex:'Weaker protection than a maintenance covenant since it is passive between trigger events.'},
+    {id:'springcov', cat:'Covenants', term:'Springing Covenant', def:'A maintenance covenant that only "springs" into effect once revolver usage exceeds a set threshold (e.g., 35%), otherwise the facility behaves cov-lite.', ex:'Common middle-ground structure balancing borrower flexibility and lender protection.'},
+    {id:'crossdef', cat:'Covenants', term:'Cross-Default', def:'A provision making default on one debt obligation automatically trigger default on another, protecting lenders from being subordinated by other creditors\' actions.', ex:'Prevents a borrower from selectively defaulting on one lender while staying current with others.'},
+    {id:'mac', cat:'Covenants', term:'MAC Clause', def:'"Material Adverse Change" clause allowing a lender to walk away from a commitment (or call a default) if the borrower\'s business materially deteriorates before closing or during the loan.', ex:'Heavily negotiated — sponsors push for narrow, objective MAC definitions.'},
+    {id:'intercred', cat:'Covenants', term:'Intercreditor Agreement', def:'A contract among lenders of different seniority (first lien, second lien) governing lien priority, payment waterfall, and standstill rights in a workout.', ex:'Critical in unitranche deals with an internal AAL between first-out and last-out lenders.'},
+    {id:'leverage', cat:'Metrics', term:'Total Net Leverage Ratio', def:'(Total Debt − Cash) ÷ EBITDA. The core sizing and covenant metric in private credit, indicating how many years of cash flow it would take to repay debt.', ex:'ARCC\'s portfolio-wide weighted average net leverage was approximately 5.6x in recent filings.'},
+    {id:'icr', cat:'Metrics', term:'Interest Coverage Ratio', def:'EBITDA ÷ Cash Interest Expense. Measures how comfortably a borrower can service interest payments from operating cash flow.', ex:'ARCC\'s portfolio-wide weighted average interest coverage has run around 2.0x–2.2x recently.'},
+    {id:'fccr', cat:'Metrics', term:'Fixed Charge Coverage Ratio', def:'(EBITDA − Capex − Cash Taxes) ÷ (Interest + Scheduled Principal Payments). A stricter coverage test than ICR since it captures debt amortization and capex.', ex:'Often the binding maintenance covenant in a credit agreement.'},
+    {id:'dscr', cat:'Metrics', term:'Debt Service Coverage Ratio', def:'Cash Flow Available for Debt Service ÷ Total Debt Service (interest + principal). Common in asset-based and real estate-adjacent credit.', ex:'Lenders often require a minimum DSCR of 1.20x–1.35x.'},
+    {id:'ebitdaadj', cat:'Metrics', term:'Adjusted EBITDA', def:'Reported EBITDA plus add-backs (one-time costs, synergies, management fees) that sponsors argue should be excluded — inflating the metric leverage is measured against.', ex:'Aggressive add-backs are a classic due diligence flag for direct lenders.'},
+    {id:'cushion', cat:'Metrics', term:'Equity Cushion', def:'The amount of equity value below the debt in the capital structure, representing the borrower\'s "skin in the game" and a buffer protecting lender recovery.', ex:'A larger sponsor equity check relative to debt means a thicker cushion.'},
+    {id:'sofr', cat:'Pricing', term:'SOFR + Spread', def:'Secured Overnight Financing Rate, the base floating rate benchmark (replacing LIBOR) that private credit loans are priced over, plus a fixed spread in basis points.', ex:'A loan "priced SOFR + 550" pays the current SOFR rate plus 5.50%.'},
+    {id:'floor', cat:'Pricing', term:'Rate Floor', def:'A minimum base rate written into the credit agreement, protecting the lender\'s yield if SOFR falls below that level.', ex:'A "1.00% SOFR floor" means the lender earns at least 1.00% + spread even if SOFR drops lower.'},
+    {id:'oid', cat:'Pricing', term:'OID (Original Issue Discount)', def:'A loan issued below par (e.g., at 98 or 99), boosting the lender\'s effective yield beyond the stated coupon.', ex:'A loan issued at 99 OID with a 5-year maturity adds roughly 20bps/year to effective yield.'},
+    {id:'callprot', cat:'Pricing', term:'Call Protection', def:'Prepayment penalties that compensate lenders if the borrower refinances early, often stepping down over time (e.g., 102/101/100 in years 1/2/3).', ex:'Direct lenders rely on call protection since private loans lack a liquid secondary market.'},
+    {id:'pik', cat:'Pricing', term:'PIK (Payment-in-Kind)', def:'Interest paid by adding to the loan principal rather than in cash, preserving borrower liquidity at the cost of a growing balance.', ex:'Some unitranche deals include a PIK toggle allowing the borrower to elect PIK in tight liquidity periods.'},
+    {id:'cashpay', cat:'Pricing', term:'Cash Pay', def:'Interest paid in cash on a regular schedule (as opposed to PIK), the standard structure for most senior direct lending.', ex:'Most first lien unitranche debt is fully cash pay.'},
+    {id:'bullet', cat:'Structure', term:'Bullet Maturity', def:'A loan structure where the full principal is repaid in one lump sum at maturity, with little or no scheduled amortization along the way.', ex:'Common in institutional term loans; contrasts with amortizing bank debt.'},
+    {id:'amort', cat:'Structure', term:'Amortization Schedule', def:'The schedule of required periodic principal repayments before final maturity.', ex:'A typical middle-market unitranche might carry 1% annual amortization.'},
+    {id:'warrant', cat:'Pricing', term:'Equity Kicker / Warrant', def:'An option to purchase equity at a set price, attached to a debt instrument (often mezzanine) to boost the lender\'s total return.', ex:'Lets a subordinated lender participate in upside beyond the cash coupon.'},
+    {id:'bsl', cat:'Players', term:'Broadly Syndicated Loan (BSL)', def:'A leveraged loan originated by banks and syndicated widely to institutional investors and CLOs, as opposed to a privately negotiated direct loan.', ex:'BSL market is typically larger, more liquid, and more covenant-lite than direct lending.'},
+    {id:'coc', cat:'Covenants', term:'Change of Control', def:'A provision requiring the borrower to offer to repay the loan (often at 101) if ownership of the company changes, e.g., in a sale to a new sponsor.', ex:'Protects lenders from underwriting one sponsor and ending up with a riskier owner.'},
+    {id:'recovery', cat:'Metrics', term:'Recovery Rate', def:'The percentage of principal a lender expects to recover in a default/workout scenario, driven by seniority and collateral value.', ex:'First lien loans historically recover far more than unsecured/subordinated debt.'},
+    {id:'yieldtoworst', cat:'Pricing', term:'Yield to Worst', def:'The lowest potential yield a lender could receive across all call/prepayment scenarios, used as the conservative return estimate on a loan.', ex:'Accounts for OID, call protection, and the earliest realistic prepayment date.'},
+    {id:'sdlp', cat:'Ares & ARCC', term:'SDLP (Senior Direct Lending Program)', def:'ARCC\'s joint venture with Varagon Capital Partners that co-invests alongside Varagon\'s clients in first lien senior secured loans — including unitranche loans — to U.S. middle-market companies.', ex:'Lets ARCC participate in larger deals without holding the full position on its own balance sheet.'},
+    {id:'nonaccrual', cat:'Ares & ARCC', term:'Non-Accrual Status', def:'When a portfolio company stops paying interest or principal as contracted, the lender stops accruing income on that investment for GAAP purposes.', ex:'Non-accruals as a % of the portfolio (at cost or fair value) is a headline credit-quality metric BDCs report every quarter.'},
+    {id:'investgrade', cat:'Ares & ARCC', term:'Internal Investment Rating (1–5)', def:'ARCC\'s internal risk-rating scale for each portfolio investment, where 1 represents the most favorable outlook relative to underwriting expectations and 5 the least favorable.', ex:'A high proportion of the portfolio rated "Grade 1" signals strong overall credit quality.'},
+    {id:'spillover', cat:'Ares & ARCC', term:'Spillover Income', def:'Taxable income earned in one year that a BDC carries forward and distributes to shareholders in a later year, while still satisfying RIC distribution requirements.', ex:'Spillover income is often disclosed on a per-share basis as a cushion supporting future dividends.'},
+    {id:'nav', cat:'Ares & ARCC', term:'NAV per Share', def:'A BDC\'s total assets minus liabilities, divided by shares outstanding — the key book-value benchmark investors compare against the trading price.', ex:'A BDC trading above NAV trades at a "premium"; below NAV, a "discount."'},
+    {id:'coreeps', cat:'Ares & ARCC', term:'Core EPS', def:'A BDC\'s non-GAAP earnings measure that strips out unrealized gains/losses and other one-time items, used to judge whether earnings are covering the dividend.', ex:'Analysts watch Core EPS relative to the declared dividend each quarter as a coverage signal.'},
+    {id:'ric', cat:'Ares & ARCC', term:'RIC (Regulated Investment Company)', def:'A tax election under Subchapter M of the Internal Revenue Code requiring a BDC to distribute at least 90% of taxable income to shareholders annually in exchange for avoiding corporate-level tax.', ex:'RIC status is why BDCs pay out most of their income as dividends rather than retaining it.'},
+    {id:'gics', cat:'Ares & ARCC', term:'GICS Classification', def:'The Global Industry Classification Standard, developed by MSCI and S&P, used to categorize a portfolio company\'s sector exposure in investor disclosures.', ex:'ARCC discloses portfolio industry concentration (e.g., Software & Services) using GICS sectors.'},
+    {id:'wtdyield', cat:'Ares & ARCC', term:'Weighted Average Yield', def:'The blended yield across a BDC\'s debt portfolio, weighted by the fair value or cost of each investment.', ex:'Reported separately for the debt-only portfolio versus the total portfolio including equity.'},
+    {id:'concentration', cat:'Ares & ARCC', term:'Issuer Concentration', def:'The percentage of total portfolio fair value attributable to a single borrower, monitored closely to avoid overexposure to any one credit.', ex:'ARCC\'s average position size is a small fraction of its total portfolio, reflecting deliberate diversification.'},
+    {id:'coinvest', cat:'Ares & ARCC', term:'Co-Investment', def:'When multiple funds or vehicles — for example ARCC and a joint-venture vehicle like the SDLP — invest side-by-side in the same loan, sharing the economics pro rata.', ex:'Co-investment lets a manager size up larger deals across several funds while keeping any one vehicle\'s exposure in check.'},
+  ];
+
+  const CATS = [...new Set(TERMS.map(t=>t.cat))];
+
+  const TICKER_ITEMS = ['ARCC — LARGEST PUBLICLY TRADED BDC','FIRST LIEN ~61% OF PORTFOLIO','SOFTWARE & SERVICES ~24% OF PORTFOLIO','WTD AVG NET LEVERAGE ~5.6x','WTD AVG INTEREST COVERAGE ~2.0x–2.2x','TARGET EBITDA $10M–$250M','COMMITMENTS $20M–$200M (UP TO $400M)','SOFR + 550bps, 1.00% FLOOR','CALL PROTECTION 102/101/100'];
+
+  const DEAL_WORDS = ['Leverage','Coverage','Covenant','Unitranche','Cushion','Bullet','Sponsor','Origination','Diligence','Workout','Amortize','Ceiling'];
+  const INDUSTRIES = ['Software & Services','Diversified Financials','Health Care Services','Commercial & Professional Services','Insurance Services','Power Generation & Infrastructure','Consumer Services','Capital Goods','Media & Entertainment'];
+  const REGIONS = ['Northeast','Mid-Atlantic','Southeast','Midwest','Southwest','West'];
+
+  const RANKS = [
+    {name:'Analyst I', min:0},
+    {name:'Analyst II', min:150},
+    {name:'Senior Analyst', min:400},
+    {name:'Associate', min:800},
+    {name:'Vice President', min:1500},
+    {name:'Principal', min:2500},
+    {name:'Managing Director', min:4000},
+    {name:'Group Head', min:6500},
+    {name:'Co-President', min:10000},
+  ];
+  function rankInfo(xp){
+    let idx = 0;
+    for (let i=0;i<RANKS.length;i++){ if (xp >= RANKS[i].min) idx = i; }
+    const current = RANKS[idx];
+    const next = RANKS[idx+1] || null;
+    const pct = next ? Math.min(100, Math.round(100*(xp-current.min)/(next.min-current.min))) : 100;
+    return { idx, current, next, pct };
+  }
+
+  let state = {
+    box: {},
+    quizCorrect: 0, quizTotal: 0,
+    exCorrect: 0, exTotal: 0,
+    daysActive: {},
+    xp: 0,
+    exSessionCorrect: { leverage:false, icr:false, cov:false },
+    dealsByMonth: {},
+    dealsPassed: 0,
+    dealLog: [],
+    promotionFlash: null,
+    caseStudy: null,
+    mentalMath: false,
+  };
+  let loaded = false;
+
+  function todayStr(){ return new Date().toISOString().slice(0,10); }
+  function monthKey(d){ return d.slice(0,7); }
+  function monthLabel(key){ const [y,m] = key.split('-'); return new Date(parseInt(y), parseInt(m)-1, 1).toLocaleString('en-US',{month:'short',year:'numeric'}); }
+
+  async function loadState(){
+    try {
+      const r = await window.storage.get('pc-study-state', false);
+      if (r && r.value) state = Object.assign(state, JSON.parse(r.value));
+    } catch(e) { /* no saved state yet */ }
+    loaded = true;
+    if (!state.daysActive[todayStr()]) {
+      state.daysActive[todayStr()] = true;
+      addXP(5);
+    }
+    saveState();
+    render();
+  }
+  let saveTimeout = null;
+  function saveState(){
+    clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(async ()=>{
+      try { await window.storage.set('pc-study-state', JSON.stringify(state), false); }
+      catch(e) { console.error('save failed', e); }
+    }, 300);
+  }
+
+  function addXP(amount){
+    const before = rankInfo(state.xp).idx;
+    state.xp += amount;
+    const after = rankInfo(state.xp).idx;
+    if (after > before) state.promotionFlash = RANKS[after].name;
+  }
+
+  function boxOf(id){ return state.box[id] || 1; }
+
+  function registerDeal(kind){
+    state.exSessionCorrect[kind] = true;
+    const { leverage, icr, cov } = state.exSessionCorrect;
+    if (leverage && icr && cov){
+      const name = 'Project ' + DEAL_WORDS[Math.floor(Math.random()*DEAL_WORDS.length)];
+      const date = todayStr();
+      state.dealLog.unshift({ name, date });
+      state.dealLog = state.dealLog.slice(0,5);
+      const mk = monthKey(date);
+      state.dealsByMonth[mk] = (state.dealsByMonth[mk]||0) + 1;
+      state.exSessionCorrect = { leverage:false, icr:false, cov:false };
+      addXP(50);
+    }
+  }
+
+  // ---------------- App shell ----------------
+  let currentTab = location.hash.slice(1) || 'glossary';
+  let activeCat = 'All';
+  let quizState = null;
+  let exState = {};
+
+  function el(html){ const d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstChild; }
+
+  let tickerEl = null;
+  function render(){
+    if (!loaded) { root.innerHTML = '<div class="pc-loading">Loading your desk…</div>'; return; }
+    if (!tickerEl) { tickerEl = buildTicker(); root.innerHTML = ''; root.appendChild(tickerEl); }
+    else {
+      // keep the same ticker node (and its running animation) in place
+      while (root.children.length > 1) root.removeChild(root.lastChild);
+    }
+    if (state.promotionFlash) root.appendChild(buildPromoBanner());
+    const shell = el('<div class="pc-shell"></div>');
+    shell.appendChild(buildNav());
+    const main = el('<div class="pc-main"></div>');
+    if (currentTab==='glossary') main.appendChild(buildGlossary());
+    if (currentTab==='drill') main.appendChild(buildDrill());
+    if (currentTab==='exercises') main.appendChild(buildExercises());
+    if (currentTab==='casestudy') main.appendChild(buildCaseStudy());
+    if (currentTab==='shortcuts') main.appendChild(buildShortcuts());
+    if (currentTab==='portfolio') main.appendChild(buildPortfolioMix());
+    if (currentTab==='progress') main.appendChild(buildProgress());
+    shell.appendChild(main);
+    root.appendChild(shell);
+  }
+
+  function buildPromoBanner(){
+    const wrap = el(`<div class="pc-promo"><span>PROMOTED — you're now a <b>${state.promotionFlash}</b>.</span></div>`);
+    const btn = el('<button>Dismiss</button>');
+    btn.onclick = ()=>{ state.promotionFlash = null; saveState(); render(); };
+    wrap.appendChild(btn);
+    return wrap;
+  }
+
+  function buildTicker(){
+    const wrap = el('<div class="pc-ticker"><div class="pc-ticker-track"></div></div>');
+    const track = wrap.querySelector('.pc-ticker-track');
+    const doubled = TICKER_ITEMS.concat(TICKER_ITEMS);
+    track.innerHTML = doubled.map(t=>`<span>${t}</span>`).join('');
+    return wrap;
+  }
+
+  function buildNav(){
+    const nav = el('<div class="pc-nav"></div>');
+    nav.appendChild(el(`<div class="pc-brand"><div class="logochip"><b style="font-size:18px">Lending Desk</b></div><small>DIRECT LENDING DESK — PC PREP</small></div>`));
+    const ri = rankInfo(state.xp);
+    const rankBox = el(`
+      <div class="pc-navrank">
+        <div class="rk">${ri.current.name}</div>
+        <div class="xp">${state.xp} XP</div>
+        <div class="bar"><div class="fill" style="width:${ri.pct}%"></div></div>
+      </div>`);
+    nav.appendChild(rankBox);
+    const items = [['glossary','01','Glossary'],['drill','02','Term Drill'],['exercises','03','Deal Exercises'],['casestudy','04','Case Study'],['shortcuts','05','PPT & Excel Shortcuts'],['portfolio','06','Portfolio Mix'],['progress','07','Progress']];
+    items.forEach(([key,n,label])=>{
+      const btn = el(`<button class="pc-navbtn ${currentTab===key?'active':''}"><span class="n">${n}</span>${label}</button>`);
+      btn.onclick = ()=>{ currentTab=key; if(key==='drill') newQuizQuestion(); render(); };
+      nav.appendChild(btn);
+    });
+    return nav;
+  }
+
+  // ---------------- Glossary ----------------
+  function buildGlossary(){
+    const wrap = el('<div></div>');
+    wrap.appendChild(el(`<div><div class="pc-h1">Glossary</div><div class="pc-sub">${TERMS.length} DIRECT LENDING, PRIVATE CREDIT &amp; ARES/ARCC TERMS</div></div>`));
+    const filterbar = el('<div class="pc-filterbar"></div>');
+    ['All',...CATS].forEach(c=>{
+      const chip = el(`<button class="pc-chip ${activeCat===c?'active':''}">${c}</button>`);
+      chip.onclick = ()=>{ activeCat=c; render(); };
+      filterbar.appendChild(chip);
+    });
+    wrap.appendChild(filterbar);
+    const list = activeCat==='All' ? TERMS : TERMS.filter(t=>t.cat===activeCat);
+    list.forEach(t=>{
+      const mastered = boxOf(t.id) >= 4;
+      const isAres = t.cat === 'Ares & ARCC';
+      const card = el(`
+        <div class="pc-card">
+          ${mastered ? '<div class="pc-stamp">MASTERED</div>' : (isAres ? '<div class="pc-arestag">ARES / ARCC</div>' : '')}
+          <div class="pc-term-row">
+            <div>
+              <div class="pc-term">${t.term}</div>
+              <div class="pc-cat">${t.cat}</div>
+            </div>
+          </div>
+          <div class="pc-def">${t.def}</div>
+          <div class="pc-ex">${t.ex}</div>
+        </div>`);
+      wrap.appendChild(card);
+    });
+    return wrap;
+  }
+
+  // ---------------- Drill (quiz) ----------------
+  function weightedPickTerm(){
+    const weights = TERMS.map(t => 6 - boxOf(t.id));
+    const total = weights.reduce((a,b)=>a+b,0);
+    let r = Math.random()*total;
+    for (let i=0;i<TERMS.length;i++){ r -= weights[i]; if (r<=0) return TERMS[i]; }
+    return TERMS[TERMS.length-1];
+  }
+
+  function newQuizQuestion(){
+    const term = weightedPickTerm();
+    const mode = Math.random() < 0.5 ? 'term-to-def' : 'def-to-term';
+    let pool = TERMS.filter(t=>t.id!==term.id);
+    pool = pool.sort(()=>Math.random()-0.5).slice(0,3);
+    const options = [...pool, term].sort(()=>Math.random()-0.5);
+    quizState = { term, mode, options, answered:false, picked:null };
+  }
+  if (!quizState) newQuizQuestion();
+
+  function buildDrill(){
+    const wrap = el('<div></div>');
+    wrap.appendChild(el(`<div><div class="pc-h1">Term Drill</div><div class="pc-sub">SPACED REPETITION — WEAKER TERMS SHOW UP MORE OFTEN — +10 XP PER CORRECT</div></div>`));
+    const stats = el(`<div class="pc-quiz-stats"><span>Correct: <b>${state.quizCorrect}</b></span><span>Attempted: <b>${state.quizTotal}</b></span><span>Accuracy: <b>${state.quizTotal? Math.round(100*state.quizCorrect/state.quizTotal):0}%</b></span></div>`);
+    wrap.appendChild(stats);
+
+    const qs = quizState;
+    const card = el('<div class="pc-quizcard"></div>');
+    card.appendChild(el(`<div class="pc-quiz-label">${qs.mode==='term-to-def' ? 'WHICH DEFINITION MATCHES THIS TERM?' : 'WHICH TERM MATCHES THIS DEFINITION?'}</div>`));
+    const qtext = qs.mode==='term-to-def' ? qs.term.term : qs.term.def;
+    card.appendChild(el(`<div class="pc-quiz-q">${qtext}</div>`));
+
+    qs.options.forEach(opt=>{
+      const label = qs.mode==='term-to-def' ? opt.def : opt.term;
+      const btn = el(`<button class="pc-opt">${label}</button>`);
+      btn.onclick = ()=>{
+        if (qs.answered) return;
+        qs.answered = true;
+        qs.picked = opt.id;
+        const correct = opt.id === qs.term.id;
+        state.quizTotal++;
+        if (correct) { state.quizCorrect++; addXP(10); }
+        const box = boxOf(qs.term.id);
+        state.box[qs.term.id] = correct ? Math.min(5, box+1) : Math.max(1, box-1);
+        saveState();
+        render();
+      };
+      card.appendChild(btn);
+    });
+
+    if (qs.answered){
+      const opts = card.querySelectorAll('.pc-opt');
+      qs.options.forEach((opt,i)=>{
+        if (opt.id === qs.term.id) opts[i].classList.add('correct');
+        else if (opt.id === qs.picked) opts[i].classList.add('wrong');
+      });
+      const next = el('<button class="pc-nextbtn">Next term →</button>');
+      next.onclick = ()=>{ newQuizQuestion(); render(); };
+      card.appendChild(next);
+    }
+    wrap.appendChild(card);
+    return wrap;
+  }
+
+  // ---------------- Exercises ----------------
+  function rand(min,max,dec=1){ const v = Math.random()*(max-min)+min; return Math.round(v*Math.pow(10,dec))/Math.pow(10,dec); }
+
+  // Picks a random multiple of `step` between min and max — used for "mental math mode" so
+  // generated numbers are round and easy to work with by hand.
+  function pickClean(min, max, step){
+    const stepsCount = Math.round((max-min)/step);
+    const n = Math.floor(Math.random()*(stepsCount+1));
+    return Math.round((min + n*step)*100)/100;
+  }
+  // Drop-in replacement for rand() that generates a clean/round number when mental math
+  // mode is on, otherwise behaves exactly like rand().
+  function numGen(min,max,dec,cleanStep){
+    if (state.mentalMath && cleanStep) return pickClean(min,max,cleanStep);
+    return rand(min,max,dec);
+  }
+
+  function buildMentalMathToggle(){
+    const btn = el(`<button class="pc-mm-toggle ${state.mentalMath?'on':''}">🧮 Mental Math Mode: ${state.mentalMath?'ON':'OFF'}</button>`);
+    btn.onclick = ()=>{
+      state.mentalMath = !state.mentalMath;
+      // clear cached Deal Exercise numbers so the new setting takes effect immediately
+      delete exState.leverage; delete exState.icr; delete exState.cov;
+      saveState(); render();
+    };
+    return btn;
+  }
+  function checkClose(userVal, correctVal, tol){ return Math.abs(parseFloat(userVal)-correctVal) <= tol; }
+  function pickIndustry(){ return INDUSTRIES[Math.floor(Math.random()*INDUSTRIES.length)]; }
+  function pickRegion(){ return REGIONS[Math.floor(Math.random()*REGIONS.length)]; }
+
+  function genEbitdaInputs(revMin,revMax,mMin,mMax,fMin,fMax){
+    const revenue = numGen(revMin,revMax,1,10);
+    const grossMarginPct = numGen(mMin,mMax,1,10);
+    const grossProfit = Math.round(revenue*grossMarginPct/100*10)/10;
+    const fixedCostsRaw = grossProfit*rand(fMin,fMax,2);
+    const fixedCosts = state.mentalMath ? Math.round(fixedCostsRaw) : Math.round(fixedCostsRaw*10)/10;
+    const ebitda = Math.round((grossProfit-fixedCosts)*10)/10;
+    return { revenue, grossMarginPct, fixedCosts, ebitda };
+  }
+
+  // Renders the "Step 1 — calculate EBITDA" gate into wrap. Returns true once the
+  // user has answered it (correctly or not) — the caller then reveals the rest.
+  function buildEbitdaGate(wrap, d, idPrefix){
+    const correctEbitda = d.ebitda;
+    const gate = el(`
+      <div class="pc-exercise">
+        <h3>Step 1 — Calculate EBITDA</h3>
+        <div class="pc-inputs">
+          Revenue: <b>$${d.revenue.toFixed(1)}M</b><br/>
+          Gross Profit Margin: <b>${d.grossMarginPct.toFixed(1)}%</b><br/>
+          Fixed Costs (opex, excl. D&amp;A): <b>$${d.fixedCosts.toFixed(1)}M</b>
+        </div>
+        <div style="font-family:var(--font-mono);font-size:12.5px;margin-top:8px;">EBITDA = (Revenue × Gross Margin%) − Fixed Costs = ?</div>
+        <div class="pc-answer-row">
+          <input type="text" placeholder="e.g. 22.5" id="${idPrefix}-ebitda-input" value="${d.ebitdaUserVal||''}" ${d.ebitdaAnswered?'disabled':''}/>
+          <span style="font-family:var(--font-mono);font-size:12px;color:var(--slate)">$M</span>
+        </div>
+        <div class="pc-feedback" id="${idPrefix}-ebitda-feedback"></div>
+      </div>`);
+    const input = gate.querySelector(`#${idPrefix}-ebitda-input`);
+    const answerRow = gate.querySelector('.pc-answer-row');
+    const fb = gate.querySelector(`#${idPrefix}-ebitda-feedback`);
+    if (!d.ebitdaAnswered){
+      const btn = el('<button class="pc-checkbtn">Check</button>');
+      btn.onclick = ()=>{
+        if (!input.value) return;
+        const ok = checkClose(input.value, correctEbitda, 0.3);
+        d.ebitdaAnswered = true; d.ebitdaCorrect = ok; d.ebitdaUserVal = input.value;
+        saveState(); render();
+      };
+      answerRow.appendChild(btn);
+    } else {
+      fb.textContent = (d.ebitdaCorrect ? 'Correct' : 'Not quite') + ` — EBITDA is $${correctEbitda.toFixed(1)}M. (Gross Profit − Fixed Costs)`;
+      fb.className = 'pc-feedback ' + (d.ebitdaCorrect ? 'ok' : 'bad');
+    }
+    wrap.appendChild(gate);
+    return d.ebitdaAnswered;
+  }
+
+  function buildExercises(){
+    const wrap = el('<div></div>');
+    wrap.appendChild(el(`<div><div class="pc-h1">Deal Exercises</div><div class="pc-sub">QUICK CALCULATIONS — +25 XP PER CORRECT — CLOSE ALL THREE IN ONE SITTING TO LOG A DEAL</div></div>`));
+    wrap.appendChild(buildMentalMathToggle());
+
+    wrap.appendChild(buildLeverageExercise());
+    wrap.appendChild(buildICRExercise());
+    wrap.appendChild(buildCovenantExercise());
+    return wrap;
+  }
+
+  function buildLeverageExercise(){
+    if (!exState.leverage) {
+      const base = genEbitdaInputs(45,100,35,55,0.45,0.70);
+      const flMult = numGen(2.0,3.2,2,0.5);
+      const slMult = numGen(0.5,1.6,2,0.5);
+      exState.leverage = { ...base, flDebt: Math.round(flMult*base.ebitda*10)/10, slDebt: Math.round(slMult*base.ebitda*10)/10, industry: pickIndustry(), region: pickRegion(), answered:false, correctFlag:null, userVal:'', ebitdaAnswered:false, ebitdaCorrect:null, ebitdaUserVal:'' };
+    }
+    const d = exState.leverage;
+    const outer = el('<div></div>');
+    const gatePassed = buildEbitdaGate(outer, d, 'lev');
+    if (!gatePassed) return outer;
+    const correct = Math.round(((d.flDebt+d.slDebt)/d.ebitda)*100)/100;
+    const card = el(`
+      <div class="pc-exercise">
+        <h3>Step 2 — Total Net Leverage</h3>
+        <div class="pc-context">${d.industry} · ${d.region}</div>
+        <div class="pc-inputs">
+          Adjusted EBITDA: <b>$${d.ebitda.toFixed(1)}M</b><br/>
+          First Lien Debt: <b>$${d.flDebt.toFixed(1)}M</b><br/>
+          Second Lien Debt: <b>$${d.slDebt.toFixed(1)}M</b><br/>
+          Cash on balance sheet: <b>$0.0M</b>
+        </div>
+        <div class="pc-formula-row">
+          <button class="pc-formula-toggle" data-target="lev-formula">Show formula</button>
+          <div class="pc-formula-text" id="lev-formula-text" style="display:none;font-family:var(--font-mono);font-size:14px;margin-top:8px;">Total Net Leverage = (First Lien + Second Lien − Cash) ÷ EBITDA = ?</div>
+        </div>
+        <div class="pc-answer-row">
+          <input type="text" placeholder="e.g. 4.25" id="lev-input" value="${d.userVal}" ${d.answered?'disabled':''}/>
+          <span style="font-family:var(--font-mono);font-size: 13.5px;color:var(--slate)">x</span>
+        </div>
+        <div class="pc-feedback" id="lev-feedback"></div>
+      </div>`);
+    const input = card.querySelector('#lev-input');
+    const answerRow = card.querySelector('.pc-answer-row');
+    const fb = card.querySelector('#lev-feedback');
+    const ftoggle = card.querySelector('.pc-formula-toggle');
+    const ftext = card.querySelector('#lev-formula-text');
+    ftoggle.onclick = ()=>{
+      const showing = ftext.style.display !== 'none';
+      ftext.style.display = showing ? 'none' : 'block';
+      ftoggle.textContent = showing ? 'Show formula' : 'Hide formula';
+    };
+    if (!d.answered){
+      const btn = el('<button class="pc-checkbtn">Check</button>');
+      btn.onclick = ()=>{
+        if (!input.value) return;
+        const ok = checkClose(input.value, correct, 0.05);
+        d.answered = true; d.correctFlag = ok; d.userVal = input.value;
+        state.exTotal++; if (ok) { state.exCorrect++; addXP(25); registerDeal('leverage'); }
+        saveState();
+        render();
+        if (ok) setTimeout(()=>{ delete exState.leverage; if (currentTab==='exercises') render(); }, 1400);
+      };
+      answerRow.appendChild(btn);
+    } else {
+      fb.textContent = d.correctFlag ? `Correct — ${correct.toFixed(2)}x total net leverage.` : `Not quite — correct answer is ${correct.toFixed(2)}x. (Sum debt, subtract cash, divide by EBITDA.)`;
+      fb.className = 'pc-feedback ' + (d.correctFlag?'ok':'bad');
+      if (!d.correctFlag){
+        const regen = el('<button class="pc-checkbtn" style="margin-left:8px;">New numbers</button>');
+        regen.onclick = ()=>{ delete exState.leverage; render(); };
+        fb.after(regen);
+      } else {
+        fb.after(el('<div class="pc-xptag">Loading a new one…</div>'));
+      }
+    }
+    outer.appendChild(card);
+    return outer;
+  }
+
+  function buildICRExercise(){
+    if (!exState.icr) {
+      const base = genEbitdaInputs(35,90,30,55,0.45,0.72);
+      const interest = numGen(2.0,7.5,2,1);
+      exState.icr = { ...base, interest, industry: pickIndustry(), region: pickRegion(), answered:false, correctFlag:null, userVal:'', ebitdaAnswered:false, ebitdaCorrect:null, ebitdaUserVal:'' };
+    }
+    const d = exState.icr;
+    const outer = el('<div></div>');
+    const gatePassed = buildEbitdaGate(outer, d, 'icr');
+    if (!gatePassed) return outer;
+    const correct = Math.round((d.ebitda/d.interest)*100)/100;
+    const card = el(`
+      <div class="pc-exercise">
+        <h3>Step 2 — Interest Coverage Ratio</h3>
+        <div class="pc-context">${d.industry} · ${d.region}</div>
+        <div class="pc-inputs">
+          EBITDA: <b>$${d.ebitda.toFixed(1)}M</b><br/>
+          Cash Interest Expense: <b>$${d.interest.toFixed(2)}M</b>
+        </div>
+        <div class="pc-formula-row">
+          <button class="pc-formula-toggle" data-target="icr-formula">Show formula</button>
+          <div class="pc-formula-text" id="icr-formula-text" style="display:none;font-family:var(--font-mono);font-size:14px;margin-top:8px;">Interest Coverage = EBITDA ÷ Cash Interest = ?</div>
+        </div>
+        <div class="pc-answer-row">
+          <input type="text" placeholder="e.g. 3.10" id="icr-input" value="${d.userVal}" ${d.answered?'disabled':''}/>
+          <span style="font-family:var(--font-mono);font-size: 13.5px;color:var(--slate)">x</span>
+        </div>
+        <div class="pc-feedback" id="icr-feedback"></div>
+      </div>`);
+    const input = card.querySelector('#icr-input');
+    const answerRow = card.querySelector('.pc-answer-row');
+    const fb = card.querySelector('#icr-feedback');
+    const ftoggle = card.querySelector('.pc-formula-toggle');
+    const ftext = card.querySelector('#icr-formula-text');
+    ftoggle.onclick = ()=>{
+      const showing = ftext.style.display !== 'none';
+      ftext.style.display = showing ? 'none' : 'block';
+      ftoggle.textContent = showing ? 'Show formula' : 'Hide formula';
+    };
+    if (!d.answered){
+      const btn = el('<button class="pc-checkbtn">Check</button>');
+      btn.onclick = ()=>{
+        if (!input.value) return;
+        const ok = checkClose(input.value, correct, 0.05);
+        d.answered = true; d.correctFlag = ok; d.userVal = input.value;
+        state.exTotal++; if (ok) { state.exCorrect++; addXP(25); registerDeal('icr'); }
+        saveState();
+        render();
+        if (ok) setTimeout(()=>{ delete exState.icr; if (currentTab==='exercises') render(); }, 1400);
+      };
+      answerRow.appendChild(btn);
+    } else {
+      fb.textContent = d.correctFlag ? `Correct — ${correct.toFixed(2)}x interest coverage.` : `Not quite — correct answer is ${correct.toFixed(2)}x.`;
+      fb.className = 'pc-feedback ' + (d.correctFlag?'ok':'bad');
+      if (!d.correctFlag){
+        const regen = el('<button class="pc-checkbtn" style="margin-left:8px;">New numbers</button>');
+        regen.onclick = ()=>{ delete exState.icr; render(); };
+        fb.after(regen);
+      } else {
+        fb.after(el('<div class="pc-xptag">Loading a new one…</div>'));
+      }
+    }
+    outer.appendChild(card);
+    return outer;
+  }
+  function buildCovenantExercise(){
+    if (!exState.cov) {
+      const base = genEbitdaInputs(50,100,35,55,0.45,0.68);
+      const covMax = numGen(4.5,6.0,2,0.5);
+      const actualMult = numGen(3.5,6.5,2,0.5);
+      exState.cov = { ...base, covMax, actualDebt: Math.round(actualMult*base.ebitda*10)/10, industry: pickIndustry(), region: pickRegion(), answered:false, correctFlag:null, userPF:'', userCush:'', ebitdaAnswered:false, ebitdaCorrect:null, ebitdaUserVal:'' };
+    }
+    const d = exState.cov;
+    const outer = el('<div></div>');
+    const gatePassed = buildEbitdaGate(outer, d, 'cov');
+    if (!gatePassed) return outer;
+    const actualLev = Math.round((d.actualDebt/d.ebitda)*100)/100;
+    const pass = actualLev <= d.covMax;
+    const cushion = Math.round((d.covMax - actualLev)*100)/100;
+    const card = el(`
+      <div class="pc-exercise">
+        <h3>Step 2 — Covenant Compliance Check</h3>
+        <div class="pc-context">${d.industry} · ${d.region}</div>
+        <div class="pc-inputs">
+          Maintenance covenant — Max Total Leverage: <b>${d.covMax.toFixed(2)}x</b><br/>
+          Current Total Debt: <b>$${d.actualDebt.toFixed(1)}M</b><br/>
+          Current EBITDA: <b>$${d.ebitda.toFixed(1)}M</b>
+        </div>
+        <div style="font-family:var(--font-mono);font-size: 14px;margin-top:8px;">Is the borrower in compliance? Enter PASS or FAIL, and the cushion in turns (x).</div>
+        <div class="pc-answer-row">
+          <input type="text" placeholder="PASS or FAIL" id="cov-input" style="width:130px;" value="${d.userPF}" ${d.answered?'disabled':''}/>
+          <input type="text" placeholder="cushion e.g. 0.35" id="cov-cushion" value="${d.userCush}" ${d.answered?'disabled':''}/>
+        </div>
+        <div class="pc-feedback" id="cov-feedback"></div>
+      </div>`);
+    const inputPF = card.querySelector('#cov-input');
+    const inputCush = card.querySelector('#cov-cushion');
+    const answerRow = card.querySelector('.pc-answer-row');
+    const fb = card.querySelector('#cov-feedback');
+    if (!d.answered){
+      const btn = el('<button class="pc-checkbtn">Check</button>');
+      btn.onclick = ()=>{
+        if (!inputPF.value) return;
+        const userPass = inputPF.value.trim().toUpperCase().startsWith('P');
+        const pfOk = userPass === pass;
+        const cushOk = inputCush.value ? checkClose(inputCush.value, cushion, 0.1) : false;
+        const ok = pfOk && cushOk;
+        d.answered = true; d.correctFlag = ok; d.userPF = inputPF.value; d.userCush = inputCush.value;
+        state.exTotal++; if (ok) { state.exCorrect++; addXP(25); registerDeal('cov'); }
+        saveState();
+        render();
+        if (ok) setTimeout(()=>{ delete exState.cov; if (currentTab==='exercises') render(); }, 1400);
+      };
+      answerRow.appendChild(btn);
+    } else {
+      fb.textContent = d.correctFlag
+        ? `Correct — borrower is ${pass?'in compliance (PASS)':'in breach (FAIL)'} with a cushion of ${cushion.toFixed(2)}x.`
+        : `Actual leverage is ${actualLev.toFixed(2)}x vs. ${d.covMax.toFixed(2)}x max → ${pass?'PASS':'FAIL'}, cushion ${cushion.toFixed(2)}x.`;
+      fb.className = 'pc-feedback ' + (d.correctFlag?'ok':'bad');
+      if (!d.correctFlag){
+        const regen = el('<button class="pc-checkbtn" style="margin-left:8px;">New numbers</button>');
+        regen.onclick = ()=>{ delete exState.cov; render(); };
+        fb.after(regen);
+      } else {
+        fb.after(el('<div class="pc-xptag">Loading a new one…</div>'));
+      }
+    }
+    outer.appendChild(card);
+    return outer;
+  }
+  // ---------------- Case Study ----------------
+  const SOFR_BASE = 4.25; // assumed base rate, %, shown in UI
+  const TAX_RATE_DEFAULT = 25;
+
+  const NAME_PREFIX = ['Meridian','Crestview','Ironwood','Halcyon','Bluepeak','Vantage','Northgate','Solstice','Cardinal','Union','Harbor','Foundry','Beacon','Redwood','Summit','Larkspur','Vermilion','Wavelength','Granite','Cobalt','Ashford'];
+  const NAME_SUFFIX = ['Holdings','Group','Industries','Solutions','Systems','Technologies','Services','Corp.','Co.','Networks','Labs'];
+
+  const INDUSTRY_PROFILES = {
+    'Software & Services': {
+      lines: ['a scheduling and appointment management module','an automated billing and invoicing module','a customer analytics dashboard','a mobile field-service app','an API integration layer for third-party systems','a compliance and audit-trail module'],
+      customerTypes: ['mid-market healthcare providers','regional financial services firms','multi-location retail chains','professional services firms','regional government agencies'],
+      contracts: ['annual subscription contracts with auto-renewal','multi-year enterprise licenses','month-to-month plans with no long-term lock-in'],
+    },
+    'Diversified Financials': {
+      lines: ['asset-based revolving credit lines','equipment term loans','invoice factoring and receivables financing','merchant cash advance products'],
+      customerTypes: ['small and mid-sized manufacturers','equipment dealers and their end customers','businesses referred through a broker network','regional franchisees needing working capital'],
+      contracts: ['revolving facilities renewed annually','fixed-term loans of 3-7 years','transaction-based factoring agreements with no long-term commitment'],
+    },
+    'Health Care Services': {
+      lines: ['outpatient primary care clinics','urgent care centers','specialty infusion therapy services','per-diem clinical staffing placements','remote patient monitoring services'],
+      customerTypes: ['patients covered by commercial insurance','patients covered by Medicare/Medicaid','regional hospital systems on staffing contracts','physician groups and ambulatory surgery centers'],
+      contracts: ['multi-year staffing contracts with hospital systems','fee-for-service billing to payors','annual facility service agreements'],
+    },
+    'Commercial & Professional Services': {
+      lines: ['janitorial and facilities maintenance contracts','regulatory compliance consulting','landscaping and grounds maintenance','outsourced HR and payroll administration'],
+      customerTypes: ['corporate campus and office clients','property managers and REITs','mid-market companies needing recurring compliance support','institutional clients (schools, municipalities)'],
+      contracts: ['3-5 year master service agreements','annual contracts with auto-renewal clauses','month-to-month agreements, cancellable with 30 days notice'],
+    },
+    'Insurance Services': {
+      lines: ['commercial property & casualty brokerage','workers\' compensation claims administration','specialty underwriting for niche commercial risks','third-party liability claims adjustment'],
+      customerTypes: ['regional insurance carriers','commercial policyholders across several industries','self-insured employers'],
+      contracts: ['multi-year carrier agency agreements','annual policy renewal cycles','per-claim administration fee arrangements'],
+    },
+    'Power Generation & Infrastructure': {
+      lines: ['on-site distributed generation systems','high-voltage electrical contracting','substation maintenance services','emergency backup power installation'],
+      customerTypes: ['municipal utilities','industrial facilities with on-site power needs','regional grid operators'],
+      contracts: ['long-term power purchase agreements','multi-year maintenance contracts','project-based construction contracts'],
+    },
+    'Consumer Services': {
+      lines: ['a franchised home-services brand','subscription lawn care and pest control','boutique fitness studio memberships','residential cleaning subscriptions'],
+      customerTypes: ['local consumers across a metro footprint','franchisees operating under the shared brand','subscription members on recurring billing'],
+      contracts: ['recurring subscription billing with no long-term contract','12-month membership agreements','pay-per-visit with optional subscription upsell'],
+    },
+    'Capital Goods': {
+      lines: ['precision-machined metal components','custom industrial packaging equipment','specialty fabricated steel assemblies','OEM replacement parts manufacturing'],
+      customerTypes: ['industrial OEMs','a concentrated base of manufacturing customers','distributors serving the industrial aftermarket'],
+      contracts: ['purchase-order based orders with no minimum commitment','multi-year supply agreements','blanket orders with quarterly releases'],
+    },
+    'Media & Entertainment': {
+      lines: ['a regional broadcast and digital media network','out-of-home billboard advertising assets','a niche trade-publication portfolio','branded content production services'],
+      customerTypes: ['local and regional advertisers','national brands running campaigns','a subscriber base paying recurring fees'],
+      contracts: ['seasonal ad-insertion orders','annual advertiser contracts','subscriber billing on monthly/annual plans'],
+    },
+    'Energy': {
+      lines: ['midstream gathering and logistics services','specialty well-servicing equipment rental','pipeline integrity inspection services'],
+      customerTypes: ['exploration & production operators','regional energy producers','industrial energy users'],
+      contracts: ['multi-year service contracts with E&P operators','day-rate equipment rental agreements','inspection contracts tied to regulatory cycles'],
+    },
+    'Pharma & Biotech': {
+      lines: ['contract manufacturing for generic tablets','specialty sterile injectable manufacturing','contract development (formulation) services'],
+      customerTypes: ['branded and generic pharma companies','specialty pharmacies and distributors','healthcare systems purchasing directly'],
+      contracts: ['multi-year manufacturing supply agreements','project-based development contracts','annual purchasing agreements with volume commitments'],
+    },
+    'Other': {
+      lines: ['a diversified industrial distribution platform','a multi-brand specialty retail portfolio','a niche business-services holding structure'],
+      customerTypes: ['a mix of commercial and institutional customers','regional distributors and resellers','a diversified customer base across end markets'],
+      contracts: ['a mix of contract lengths across segments','annual distributor agreements','case-by-case commercial terms'],
+    },
+  };
+
+  const HQ_CITIES = {
+    'Northeast': ['Boston, MA','Hartford, CT','Providence, RI','Albany, NY'],
+    'Mid-Atlantic': ['Philadelphia, PA','Baltimore, MD','Newark, NJ','Pittsburgh, PA'],
+    'Southeast': ['Charlotte, NC','Atlanta, GA','Jacksonville, FL','Nashville, TN'],
+    'Midwest': ['Columbus, OH','Indianapolis, IN','Milwaukee, WI','Kansas City, MO'],
+    'Southwest': ['Dallas, TX','Austin, TX','Phoenix, AZ','Oklahoma City, OK'],
+    'West': ['Denver, CO','Salt Lake City, UT','Portland, OR','Sacramento, CA'],
+  };
+
+  const OWNERSHIP_TEMPLATE = 'Sponsor-backed by {sponsor} since {y1}';
+
+  const SPONSOR_PREFIX = ['Ridgeline','Anchorpoint','Cobblestone','Highfield','Brookline','Cedarwood','Ironbridge','Wynwood','Ashcroft','Fairview','Northbridge','Silvercrest','Amberley','Thornfield','Elmsworth','Graystone'];
+  const SPONSOR_SUFFIX = ['Capital Partners','Equity Partners','Growth Partners','Capital','Partners','Capital Management','Investment Partners'];
+
+  const RECENT_DEVELOPMENTS = [
+    'Signed a new multi-year contract with a major national account last quarter.',
+    'Lost one of its top-5 customers earlier this year after an in-sourcing decision.',
+    'Opened a new facility to expand capacity in its home region.',
+    'A long-tenured VP of Sales departed for a competitor six months ago.',
+    'Completed a small tuck-in acquisition to add a new service line.',
+    'Facing rising input costs that have pressured gross margin over the past two quarters.',
+    'Won a competitive RFP against two larger incumbents.',
+    'Renewed its largest customer contract early, on improved terms.',
+    'Saw an increase in customer churn following a price increase earlier in the year.',
+    'Expanded into an adjacent geography for the first time.',
+  ];
+
+  const HINTS_BY_INDUSTRY = {
+    'Software & Services': 'Software businesses can look resilient on paper, but it\'s worth checking net revenue retention and customer churn — recurring revenue isn\'t automatically sticky revenue.',
+    'Diversified Financials': 'Specialty lenders carry their own credit risk one layer down — worth asking how the underlying loan book would perform in a downturn, not just how the platform itself performs.',
+    'Health Care Services': 'Health care services businesses are often exposed to reimbursement rate risk (Medicare, Medicaid, commercial payors) — a rate cut can hit margins even if volumes hold up.',
+    'Commercial & Professional Services': 'Contract-based services businesses live and die by renewal rates — worth checking average contract length and any customer concentration in the renewal base.',
+    'Insurance Services': 'Insurance-adjacent businesses can be exposed to underwriting-cycle or claims-severity swings that don\'t show up cleanly in a single year of financials.',
+    'Power Generation & Infrastructure': 'Infrastructure businesses often carry long-dated contracts, which is a strength for visibility but can be a weakness if input costs (fuel, labor) aren\'t fully passed through.',
+    'Consumer Services': 'Consumer-facing businesses are typically more cyclical and discretionary — worth thinking through how this business performs if consumer spending tightens.',
+    'Capital Goods': 'Capital goods businesses are exposed to their customers\' capex cycles — a strong year can mask how quickly orders can dry up in an industrial slowdown.',
+    'Media & Entertainment': 'Ad-dependent businesses are highly cyclical — advertising budgets are often one of the first things cut in a downturn.',
+    'Energy': 'Energy services businesses are directly exposed to commodity price cycles, even if the business itself doesn\'t take commodity price risk directly.',
+    'Pharma & Biotech': 'Pharma-adjacent businesses can carry regulatory and patent-cliff risk that isn\'t visible in a single year of clean financials.',
+    'Other': 'Diversified or niche businesses are worth asking: what\'s the single largest customer or segment, and what happens to the whole business if that one piece struggles?',
+  };
+  const CONCENTRATION_HINT = 'Did you consider customer concentration? If a handful of customers make up a large share of revenue, that\'s a real risk even if the top-line growth looks great.';
+  const GEOGRAPHY_HINT = 'Did you consider geographic concentration? A business operating mostly in one region is more exposed to that region\'s local economic cycle.';
+
+  const DEAL_RATIONALES = [
+    'finance its acquisition of the company',
+    'finance its acquisition of the company, alongside a co-investment from its fund',
+    'refinance existing acquisition debt from a prior sponsor and fund the buyout',
+    'fund a bolt-on acquisition for an existing portfolio company',
+    'support a dividend recapitalization following a strong first year of ownership',
+    'provide committed acquisition financing ahead of a competitive auction process',
+  ];
+
+  const MARKET_POSITIONS = [
+    'one of the top 3 players in a moderately fragmented regional market',
+    'a niche specialist competing against a handful of larger generalist competitors',
+    'the largest independent player in its specific niche, with several smaller regional competitors',
+    'a regional player competing against a small number of national players',
+    'one of several similarly-sized competitors in a highly fragmented market with low barriers to entry',
+    'a specialist with a differentiated position against a small number of direct competitors',
+  ];
+
+  // Sponsor profile is generated dynamically per-company in genCompany() (fund size, track record, years of experience)
+  // rather than picked from a static pool, since it needs to be internally consistent (name reused in Ownership line, etc.)
+
+  const DEMAND_BY_INDUSTRY = {
+    'Software & Services': 'Demand is tied to enterprise IT budgets and renewal cycles; bookings are typically weighted toward Q4 as customers finalize annual budgets.',
+    'Diversified Financials': 'Loan demand tracks small-business capital needs and tends to move with the broader credit cycle.',
+    'Health Care Services': 'Demand is driven by patient volumes and payor mix, with limited seasonality beyond modest winter volume increases.',
+    'Commercial & Professional Services': 'Demand is tied to contract renewal cycles and new-build/property management activity, with modest seasonality.',
+    'Insurance Services': 'Demand tracks policy renewal cycles and the broader insurance underwriting cycle.',
+    'Power Generation & Infrastructure': 'Demand is tied to utility capital budgets and grid maintenance cycles, with some weather-driven seasonality.',
+    'Consumer Services': 'Demand is sensitive to discretionary consumer spending and shows meaningful seasonality tied to the specific service.',
+    'Capital Goods': 'Demand tracks customers\' capital equipment budgets and tends to lag broader industrial production cycles.',
+    'Media & Entertainment': 'Demand tracks advertiser budgets, with a seasonal step-up typical in Q4.',
+    'Energy': 'Demand is tied to producer activity levels, which move with commodity prices.',
+    'Pharma & Biotech': 'Demand is tied to customer drug launch and production schedules, with limited broad seasonality.',
+    'Other': 'Demand drivers vary by segment within the business.',
+  };
+
+  const NAICS_BY_INDUSTRY = {
+    'Software & Services': ['511210 — Software Publishers','541511 — Custom Computer Programming','518210 — Data Processing & Hosting'],
+    'Diversified Financials': ['522220 — Sales Financing','522291 — Consumer Lending','522320 — Financial Transactions Processing'],
+    'Health Care Services': ['621111 — Offices of Physicians','621498 — Outpatient Care Centers','621610 — Home Health Care Services'],
+    'Commercial & Professional Services': ['561210 — Facilities Support Services','561730 — Landscaping Services','541611 — Admin & Management Consulting'],
+    'Insurance Services': ['524210 — Insurance Agencies & Brokerages','524292 — Third Party Administration','524298 — All Other Insurance Activities'],
+    'Power Generation & Infrastructure': ['221118 — Other Electric Power Generation','237130 — Power & Communication Line Construction','238210 — Electrical Contractors'],
+    'Consumer Services': ['812990 — All Other Personal Services','561790 — Other Services to Buildings','713940 — Fitness & Recreational Centers'],
+    'Capital Goods': ['332710 — Machine Shops','333993 — Packaging Machinery Mfg','332312 — Fabricated Structural Metal'],
+    'Media & Entertainment': ['515120 — Television Broadcasting','541850 — Outdoor Advertising','511120 — Periodical Publishers'],
+    'Energy': ['486910 — Pipeline Transportation of Refined Petroleum','213112 — Support Activities for Oil & Gas','541360 — Geophysical Surveying'],
+    'Pharma & Biotech': ['325412 — Pharmaceutical Preparation Mfg','325414 — Biological Product Mfg','541714 — Biotech R&D'],
+    'Other': ['423990 — Other Durable Goods Merchant Wholesalers','551112 — Offices of Other Holding Companies'],
+  };
+
+  const GENERIC_HIGHLIGHTS = [
+    'Recurring, contracted revenue base that supports predictable cash generation',
+    'Diversified customer base limiting reliance on any single account',
+    'Asset-light model with modest capital reinvestment needs',
+    'Defensible market position in a niche the business knows well',
+    'Long-tenured customer relationships with high renewal rates',
+    'Multiple avenues for organic growth within existing markets',
+  ];
+
+  function weightedPickFromList(list, weightFn){
+    const weights = list.map(weightFn);
+    const total = weights.reduce((a,b)=>a+b,0);
+    let r = Math.random()*total;
+    for (let i=0;i<list.length;i++){ r -= weights[i]; if (r<=0) return list[i]; }
+    return list[list.length-1];
+  }
+  function pickOne(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+  function pickN(arr, n){
+    const pool = [...arr];
+    const out = [];
+    for (let i=0;i<n && pool.length;i++){
+      const idx = Math.floor(Math.random()*pool.length);
+      out.push(pool.splice(idx,1)[0]);
+    }
+    return out;
+  }
+
+  function genCompany(){
+    const name = pickOne(NAME_PREFIX) + ' ' + pickOne(NAME_SUFFIX);
+    const industryObj = weightedPickFromList(PORTFOLIO_INDUSTRY, x=>x.v);
+    const industry = industryObj.l;
+    const profile = INDUSTRY_PROFILES[industry] || INDUSTRY_PROFILES['Other'];
+    const productLines = pickN(profile.lines, Math.min(3, Math.max(2, Math.floor(Math.random()*2)+2)));
+    const customerType = pickOne(profile.customerTypes);
+    const contractType = pickOne(profile.contracts);
+    const region = pickOne(REGIONS);
+    const hqCity = pickOne(HQ_CITIES[region] || ['—']);
+    const naics = pickOne(NAICS_BY_INDUSTRY[industry] || NAICS_BY_INDUSTRY['Other']);
+
+    // ---- Financial assumptions (used only inside the Deep Dive, never shown in the initial look) ----
+    const rev0 = numGen(55,150,1,10);
+    const grossMarginPct = numGen(30,55,1,5);
+    // 5 years of revenue projections, each year growing/declining off the prior
+    const revenues = [];
+    let prev = rev0;
+    for (let i=0;i<5;i++){
+      const g = numGen(-8,18,1,2);
+      const r = i===0 ? rev0 : prev*(1+g/100);
+      revenues.push(state.mentalMath ? Math.round(r/5)*5 : Math.round(r*10)/10);
+      prev = revenues[i];
+    }
+    // Fixed costs / SG&A, D&A, CapEx, NWC — own per-year line items
+    const fixedCosts = [], dna = [], capex = [], nwc = [];
+    for (let i=0;i<5;i++){
+      const fcRaw = revenues[i]*rand(0.12,0.22,3);
+      fixedCosts.push(state.mentalMath ? Math.round(fcRaw) : Math.round(fcRaw*10)/10);
+      const dnaRaw = revenues[i]*rand(0.03,0.07,3);
+      dna.push(state.mentalMath ? Math.round(dnaRaw) : Math.round(dnaRaw*10)/10);
+      const cxRaw = revenues[i]*rand(0.03,0.09,3);
+      capex.push(state.mentalMath ? Math.round(cxRaw) : Math.round(cxRaw*10)/10);
+      const nwcRaw = revenues[i]*rand(0.01,0.04,3);
+      nwc.push(state.mentalMath ? Math.round(nwcRaw) : Math.round(nwcRaw*10)/10);
+    }
+    const entryEbitda = Math.round((revenues[0]*grossMarginPct/100 - fixedCosts[0])*10)/10;
+
+    // ---- Qualitative (one-pager) fields ----
+    const foundedYear = 2026 - Math.floor(rand(5,35,0));
+    const employees = Math.round(rev0 * rand(3,9,1));
+    const siteCount = Math.floor(rand(2,14,0));
+    const statesCount = Math.max(1, Math.min(8, Math.floor(rand(1, Math.min(8,siteCount+1),0))));
+    const ownYear = Math.min(2025, foundedYear + Math.floor(rand(2,15,0)));
+
+    const sponsorName = pickOne(SPONSOR_PREFIX) + ' ' + pickOne(SPONSOR_SUFFIX);
+    const sponsorFounded = 2026 - Math.floor(rand(8,30,0));
+    const sponsorYearsExp = 2026 - sponsorFounded;
+    const sponsorAUMRaw = rand(0.3,3.5,2);
+    const sponsorAUM = sponsorAUMRaw >= 1 ? `$${sponsorAUMRaw.toFixed(1)}B` : `$${Math.round(sponsorAUMRaw*1000)}M`;
+    const sponsorPriorDeals = Math.floor(rand(4,18,0));
+    const sponsorBlurb = `${sponsorName}, founded in ${sponsorFounded} (${sponsorYearsExp} years of experience), manages approximately ${sponsorAUM} in committed capital and has completed ${sponsorPriorDeals} investments in ${industry} and adjacent sectors.`;
+
+    const ownership = OWNERSHIP_TEMPLATE.replace('{sponsor}', sponsorName).replace('{y1}', ownYear);
+    const customerCount = Math.floor(rand(25,450,0));
+    const topConcentrationPct = rand(12,55,0);
+    const recentDevelopment = pickOne(RECENT_DEVELOPMENTS);
+    const dealRationale = pickOne(DEAL_RATIONALES);
+    const marketPosition = pickOne(MARKET_POSITIONS);
+    const demandDrivers = DEMAND_BY_INDUSTRY[industry] || DEMAND_BY_INDUSTRY['Other'];
+    const investmentHighlights = pickN(profile.highlights || GENERIC_HIGHLIGHTS, 3);
+    const overview = `${sponsorName} has agreed to acquire ${name}, a middle-market provider of ${productLines.join(', ')}, serving ${customerType} — and is presenting the opportunity to Ares for debt financing. Founded in ${foundedYear} and headquartered in ${hqCity}, the company operates ${siteCount} site${siteCount>1?'s':''} across ${statesCount} state${statesCount>1?'s':''} and employs approximately ${employees} people.`;
+
+    return { name, industry, productLines, customerType, contractType, region, hqCity, naics,
+      revenues, grossMarginPct, fixedCosts, dna, capex, nwc, entryEbitda,
+      foundedYear, employees, siteCount, statesCount, ownership, customerCount, topConcentrationPct, recentDevelopment,
+      dealRationale, marketPosition, investmentHighlights, sponsorName, sponsorBlurb, demandDrivers, overview };
+  }
+
+  const FIRST_LIEN_OPTIONS = [
+    { label:'None — Pass on First Lien', mult:0, spread:0 },
+    { label:'First Lien — 3.5x @ SOFR + 450', mult:3.5, spread:450 },
+    { label:'First Lien — 4.0x @ SOFR + 500', mult:4.0, spread:500 },
+    { label:'First Lien — 4.5x @ SOFR + 550', mult:4.5, spread:550 },
+  ];
+  const SECOND_LIEN_OPTIONS = [
+    { label:'None — First Lien only', mult:0, spread:0 },
+    { label:'Second Lien — +1.0x @ SOFR + 850', mult:1.0, spread:850 },
+    { label:'Second Lien — +1.5x @ SOFR + 950', mult:1.5, spread:950 },
+  ];
+
+  function calcFCF(rev, grossMarginPct, fixedCosts, dna, capex, nwcIncrease, interest, netBorrowings, taxRatePct){
+    const grossProfit = rev*grossMarginPct/100;
+    const ebitda = grossProfit - fixedCosts;
+    const ebit = ebitda - dna;
+    const pretax = ebit - interest;
+    const tax = pretax > 0 ? pretax*taxRatePct/100 : 0;
+    const ni = pretax - tax;
+    const fcf = ni + dna - nwcIncrease - capex + netBorrowings;
+    return { grossProfit, ebitda, ebit, pretax, tax, ni, fcf, breach: pretax < 0 };
+  }
+
+  function freshDD(){
+    return {
+      // structure inputs
+      flIdx:null, slIdx:null, flSweepPct:0, slSweepPct:0,
+      // generated deal assumptions (filled at model generation)
+      entryMultiple:null, exitMultiple:null, transactionFeesPct:null, financingFeesPct:null,
+      cashToBS:null, rolloverPct:null, generated:false,
+      // per-year user inputs: ebitda, lfcf, endingDebt (flat arrays of 5)
+      inEbitda:['','','','',''], inLfcf:['','','','',''], inFLEnd:['','','','',''], inSLEnd:['','','','',''],
+      checked:false,
+      // returns step
+      returnsShown:false, returnsChecked:false,
+      inFLIrr:'', inSLIrr:'', inBlendedIrr:'', inRecovery:'',
+      // decision
+      decision:null, decisionDate:null,
+    };
+  }
+
+  function ensureCaseStudy(){
+    if (!state.caseStudy || !state.caseStudy.company){
+      state.caseStudy = {
+        company: genCompany(),
+        strengths: '', weaknesses: '', swSubmitted: false, hint: null,
+        taxRate: TAX_RATE_DEFAULT,
+        dd: freshDD(),
+        passed: false, passedDate: null,
+      };
+      saveState();
+    }
+    if (!state.caseStudy.dd || state.caseStudy.dd.inEbitda === undefined) state.caseStudy.dd = freshDD();
+    if (state.caseStudy.passed === undefined) { state.caseStudy.passed = false; state.caseStudy.passedDate = null; }
+    return state.caseStudy;
+  }
+
+  function newCaseStudy(){
+    state.caseStudy = null;
+    ensureCaseStudy();
+    render();
+  }
+
+  function buildCaseStudy(){
+    const cs = ensureCaseStudy();
+    const wrap = el('<div></div>');
+    wrap.appendChild(el(`<div><div class="pc-h1">Case Study</div><div class="pc-sub">SPONSOR PROPOSAL → CREDIT ANALYSIS → LEND/PASS CALL</div></div>`));
+    wrap.appendChild(buildMentalMathToggle());
+
+    const newBtn = el('<button class="pc-checkbtn" style="margin-bottom:14px;">Start a new case study</button>');
+    newBtn.onclick = ()=>{ if (confirm('Start a new case study? This clears your current company and progress.')) newCaseStudy(); };
+    wrap.appendChild(newBtn);
+
+    wrap.appendChild(buildCompanyProfileCard(cs));
+
+    if (!cs.swSubmitted){
+      wrap.appendChild(buildSWOTForm(cs));
+      return wrap;
+    }
+    wrap.appendChild(buildSWOTSummary(cs));
+    wrap.appendChild(buildPassSection(cs));
+    if (cs.passed) return wrap;
+
+    wrap.appendChild(buildDeepDiveSection(cs));
+    return wrap;
+  }
+
+  function buildCompanyProfileCard(cs){
+    const c = cs.company;
+    return el(`
+      <div class="pc-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+          <div>
+            <div class="pc-term">${c.name}</div>
+            <div class="pc-cat">${c.industry} · HQ: ${c.hqCity} · ${c.statesCount} state${c.statesCount>1?'s':''}, ${c.siteCount} site${c.siteCount>1?'s':''}</div>
+          </div>
+          <div class="pc-arestag">LENDER ONE-PAGER</div>
+        </div>
+        <div class="pc-def" style="margin-top:10px;">${c.overview}</div>
+
+        <div class="pc-sectionlabel" style="font-size:13px;margin:14px 0 6px;">Key Facts</div>
+        <div class="pc-def">
+          <b>Founded:</b> ${c.foundedYear} &nbsp;·&nbsp; <b>Employees:</b> ~${c.employees} &nbsp;·&nbsp; <b>NAICS:</b> ${c.naics}<br/>
+          <b>Ownership:</b> ${c.ownership}<br/>
+          <b>Why Ares Is Being Approached:</b> ${c.sponsorName} is seeking financing to ${c.dealRationale}.
+        </div>
+
+        <div class="pc-sectionlabel" style="font-size:13px;margin:14px 0 6px;">Investment Highlights</div>
+        <div class="pc-def">${c.investmentHighlights.map(h=>'• '+h).join('<br/>')}</div>
+
+        <div class="pc-sectionlabel" style="font-size:13px;margin:14px 0 6px;">Business Detail</div>
+        <div class="pc-def">
+          <b>Product/Service Lines:</b><br/>
+          ${c.productLines.map(l=>'• '+l).join('<br/>')}<br/><br/>
+          <b>Customers:</b> ${c.customerType}, on ${c.contractType}.<br/>
+          Approximately <b>${c.customerCount}</b> active customers; top 5 represent roughly <b>${c.topConcentrationPct.toFixed(0)}%</b> of revenue.<br/><br/>
+          <b>Market Position:</b> ${c.marketPosition[0].toUpperCase()+c.marketPosition.slice(1)}.<br/><br/>
+          <b>Demand Drivers &amp; Seasonality:</b> ${c.demandDrivers}<br/><br/>
+          <b>Sponsor:</b> ${c.sponsorBlurb}
+        </div>
+        <div class="pc-ex" style="margin-top:12px;"><b>Recent development:</b> ${c.recentDevelopment}</div>
+        <div class="pc-context" style="margin-top:10px;">No financials at this stage — form your credit read from the business itself. The numbers come in the Deep Dive.</div>
+      </div>`);
+  }
+
+  function buildSWOTForm(cs){
+    const wrap = el('<div class="pc-exercise"></div>');
+    wrap.appendChild(el(`<h3>Part 1 — Credit Read (Qualitative)</h3>`));
+    wrap.appendChild(el(`<div class="pc-context">Based on the business alone — no financials yet — list at least 3 strengths and 3 weaknesses from a lender's perspective before moving on.</div>`));
+    wrap.appendChild(el(`<div style="font-family:var(--font-mono);font-size:11.5px;color:var(--slate);margin-top:10px;">Strengths (one per line)</div>`));
+    const strengthsBox = el('<textarea rows="4" style="width:100%;font-family:var(--font-mono);font-size:13px;padding:8px;border:1px solid var(--slate);border-radius:3px;margin-top:4px;"></textarea>');
+    wrap.appendChild(strengthsBox);
+    wrap.appendChild(el(`<div style="font-family:var(--font-mono);font-size:11.5px;color:var(--slate);margin-top:12px;">Weaknesses (one per line)</div>`));
+    const weaknessesBox = el('<textarea rows="4" style="width:100%;font-family:var(--font-mono);font-size:13px;padding:8px;border:1px solid var(--slate);border-radius:3px;margin-top:4px;"></textarea>');
+    wrap.appendChild(weaknessesBox);
+    const fb = el('<div class="pc-feedback bad" style="margin-top:8px;"></div>');
+    const btn = el('<button class="pc-checkbtn" style="margin-top:10px;">Submit</button>');
+    btn.onclick = ()=>{
+      const sLines = strengthsBox.value.split('\n').map(s=>s.trim()).filter(Boolean);
+      const wLines = weaknessesBox.value.split('\n').map(s=>s.trim()).filter(Boolean);
+      if (sLines.length < 3 || wLines.length < 3){
+        fb.textContent = `Need at least 3 of each — you have ${sLines.length} strength(s) and ${wLines.length} weakness(es).`;
+        return;
+      }
+      cs.strengths = strengthsBox.value;
+      cs.weaknesses = weaknessesBox.value;
+      cs.swSubmitted = true;
+      const pool = [HINTS_BY_INDUSTRY[cs.company.industry], CONCENTRATION_HINT, GEOGRAPHY_HINT].filter(Boolean);
+      cs.hint = pickOne(pool);
+      saveState();
+      render();
+    };
+    wrap.appendChild(fb);
+    wrap.appendChild(btn);
+    return wrap;
+  }
+
+  function buildSWOTSummary(cs){
+    const wrap = el('<div class="pc-card"></div>');
+    wrap.appendChild(el(`<div class="pc-term" style="font-size:15px;">Your Part 1 read</div>`));
+    wrap.appendChild(el(`<div class="pc-def"><b>Strengths:</b><br/>${cs.strengths.split('\n').map(s=>s.trim()).filter(Boolean).join('<br/>')}</div>`));
+    wrap.appendChild(el(`<div class="pc-def" style="margin-top:8px;"><b>Weaknesses:</b><br/>${cs.weaknesses.split('\n').map(s=>s.trim()).filter(Boolean).join('<br/>')}</div>`));
+    if (cs.hint){
+      wrap.appendChild(el(`<div class="pc-ex" style="margin-top:10px;"><b>An angle worth checking:</b> ${cs.hint}</div>`));
+    }
+    return wrap;
+  }
+
+  function buildPassSection(cs){
+    const wrap = el('<div></div>');
+    if (!cs.passed){
+      const btn = el('<button class="pc-checkbtn" style="margin-bottom:14px;background:var(--red);">Pass on This Deal</button>');
+      btn.onclick = ()=>{
+        if (!confirm('Mark this case study as complete with a Pass? You can still keep working the numbers below if you want, but this locks in your decision.')) return;
+        cs.passed = true; cs.passedDate = todayStr();
+        state.dealsPassed = (state.dealsPassed||0) + 1;
+        addXP(30);
+        saveState(); render();
+      };
+      wrap.appendChild(btn);
+    } else {
+      wrap.appendChild(el(`
+        <div class="pc-card" style="border-color:var(--red);">
+          <div class="pc-term" style="font-size:14px;color:var(--red);">Deal Passed</div>
+          <div class="pc-def" style="margin-top:6px;">Marked complete on ${cs.passedDate}. A pass is a real credit decision, not a non-answer — it's logged separately from closed deals on your Progress tab.</div>
+        </div>`));
+    }
+    return wrap;
+  }
+  // ==================== 5-YEAR DEEP DIVE ENGINE (lender-side) ====================
+  // Lien menus reuse the existing FIRST_LIEN_OPTIONS / SECOND_LIEN_OPTIONS.
+
+  function buildTrancheSelector(cs, flKey, slKey, onChange){
+    const wrap = el('<div class="pc-exercise"></div>');
+    wrap.appendChild(el(`<h3>Structure the financing Ares would offer</h3>`));
+    wrap.appendChild(el(`<div class="pc-context">As the lender, decide the terms you'd underwrite. SOFR assumed at ${SOFR_BASE.toFixed(2)}%. Leverage multiples are × entry EBITDA ($${cs.company.entryEbitda.toFixed(1)}M).</div>`));
+    wrap.appendChild(el(`<div style="font-family:var(--font-mono);font-size:11px;color:var(--slate);margin-top:10px;">First Lien</div>`));
+    const flRow = el('<div class="pc-filterbar"></div>');
+    FIRST_LIEN_OPTIONS.forEach((opt,i)=>{
+      const chip = el(`<button class="pc-chip ${cs.dd[flKey]===i?'active':''}">${opt.label}</button>`);
+      chip.onclick = ()=>{ cs.dd[flKey]=i; if (onChange) onChange(cs); saveState(); render(); };
+      flRow.appendChild(chip);
+    });
+    wrap.appendChild(flRow);
+    wrap.appendChild(el(`<div style="font-family:var(--font-mono);font-size:11px;color:var(--slate);margin-top:10px;">Second Lien</div>`));
+    const slRow = el('<div class="pc-filterbar"></div>');
+    SECOND_LIEN_OPTIONS.forEach((opt,i)=>{
+      const chip = el(`<button class="pc-chip ${cs.dd[slKey]===i?'active':''}">${opt.label}</button>`);
+      chip.onclick = ()=>{ cs.dd[slKey]=i; if (onChange) onChange(cs); saveState(); render(); };
+      slRow.appendChild(chip);
+    });
+    wrap.appendChild(slRow);
+    return wrap;
+  }
+
+  function trancheStats(cs, flKey, slKey){
+    const c = cs.company;
+    const fl = FIRST_LIEN_OPTIONS[cs.dd[flKey]];
+    const sl = SECOND_LIEN_OPTIONS[cs.dd[slKey]];
+    const flDebt = fl.mult*c.entryEbitda;
+    const slDebt = sl.mult*c.entryEbitda;
+    const totalDebt = flDebt+slDebt;
+    const flRate = fl.mult>0 ? SOFR_BASE + fl.spread/100 : 0;
+    const slRate = sl.mult>0 ? SOFR_BASE + sl.spread/100 : 0;
+    const interest = flDebt*flRate/100 + slDebt*slRate/100;
+    const totalLev = totalDebt/c.entryEbitda;
+    return { fl, sl, flDebt, slDebt, totalDebt, flRate, slRate, interest, totalLev };
+  }
+
+  function buildSweepInputs(cs){
+    const locked = !!cs.dd.generated;
+    const wrap = el('<div class="pc-exercise"></div>');
+    wrap.appendChild(el(`<h3>Cash Sweep (optional)</h3>`));
+    wrap.appendChild(el(`<div class="pc-context">Percent of each year's positive Levered FCF applied as extra paydown, on top of the 1%/year First Lien amortization. Set once — applies across all 5 years.${locked?' Locked in for this model.':''}</div>`));
+    const row = el('<div class="pc-answer-row" style="flex-wrap:wrap;"></div>');
+    row.appendChild(el('<span style="font-family:var(--font-mono);font-size:11px;color:var(--slate);width:100%;">First Lien sweep %</span>'));
+    const flInput = el(`<input type="text" placeholder="0" value="${cs.dd.flSweepPct}" ${locked?'disabled':''}/>`);
+    row.appendChild(flInput);
+    row.appendChild(el('<span style="font-family:var(--font-mono);font-size:12px;color:var(--slate)">%</span>'));
+    wrap.appendChild(row);
+    const row2 = el('<div class="pc-answer-row" style="flex-wrap:wrap;margin-top:8px;"></div>');
+    row2.appendChild(el('<span style="font-family:var(--font-mono);font-size:11px;color:var(--slate);width:100%;">Second Lien sweep %</span>'));
+    const slInput = el(`<input type="text" placeholder="0" value="${cs.dd.slSweepPct}" ${locked?'disabled':''}/>`);
+    row2.appendChild(slInput);
+    row2.appendChild(el('<span style="font-family:var(--font-mono);font-size:12px;color:var(--slate)">%</span>'));
+    wrap.appendChild(row2);
+    if (!locked){
+      flInput.onchange = ()=>{ const v = parseFloat(flInput.value); cs.dd.flSweepPct = isNaN(v) ? 0 : Math.max(0, Math.min(100, v)); saveState(); };
+      slInput.onchange = ()=>{ const v = parseFloat(slInput.value); cs.dd.slSweepPct = isNaN(v) ? 0 : Math.max(0, Math.min(100, v)); saveState(); };
+    }
+    return wrap;
+  }
+
+  // Compute the full 5-year model deterministically from company data + dd assumptions.
+  // Returns per-year rows and entry/exit aggregates. This is the "answer key".
+  function computeModel(cs){
+    const c = cs.company;
+    const dd = cs.dd;
+    const fl = FIRST_LIEN_OPTIONS[dd.flIdx];
+    const sl = SECOND_LIEN_OPTIONS[dd.slIdx];
+    const sofrPct = SOFR_BASE;
+    const flRate = fl.mult>0 ? sofrPct + fl.spread/100 : 0;
+    const slRate = sl.mult>0 ? sofrPct + sl.spread/100 : 0;
+    const entryEbitda = c.entryEbitda;
+    const flDebt0 = Math.round(fl.mult*entryEbitda*10)/10;
+    const slDebt0 = Math.round(sl.mult*entryEbitda*10)/10;
+    const totalDebt0 = Math.round((flDebt0+slDebt0)*10)/10;
+
+    // Sources & Uses
+    const entryEV = entryEbitda*dd.entryMultiple;
+    const transactionFees = entryEV*(dd.transactionFeesPct||0)/100;
+    const financingFees = totalDebt0*(dd.financingFeesPct||0)/100;
+    const cashToBS = dd.cashToBS||0;
+    const totalUses = entryEV + transactionFees + cashToBS + financingFees;
+    const rolloverEquity = (entryEV)*(dd.rolloverPct||0)/100;
+    const sponsorEquity = totalUses - totalDebt0 - rolloverEquity;
+    const totalEquity = rolloverEquity + sponsorEquity;
+
+    const flAmortAnnual = Math.round(flDebt0*0.01*10)/10; // 1% mandatory on First Lien
+    const flSweepPct = dd.flSweepPct||0;
+    const slSweepPct = dd.slSweepPct||0;
+
+    const years = [];
+    let flBeg = flDebt0, slBeg = slDebt0;
+    for (let i=0;i<5;i++){
+      const rev = c.revenues[i];
+      const gp = rev*c.grossMarginPct/100;
+      const fixed = c.fixedCosts[i];
+      const ebitda = gp - fixed;
+      const dna = c.dna[i];
+      const ebit = ebitda - dna;
+      const interest = Math.round((flBeg*flRate/100 + slBeg*slRate/100)*10)/10;
+      const ebt = ebit - interest;
+      const tax = ebt>0 ? ebt*cs.taxRate/100 : 0;
+      const ni = ebt - tax;
+      const capex = c.capex[i];
+      const nwc = c.nwc[i];
+      const lfcf = ni + dna - capex - nwc; // levered FCF (pre-financing paydown)
+      // cash available for sweep: LFCF this year, plus cash-to-BS in Year 1 only
+      const sweepCash = Math.max(0, lfcf) + (i===0 ? cashToBS : 0);
+      // First Lien: mandatory amort + sweep, floored at 0
+      const flAmort = Math.min(flAmortAnnual, flBeg);
+      let flAfterAmort = flBeg - flAmort;
+      const flSweep = Math.min(flAfterAmort, Math.max(0, sweepCash*flSweepPct/100));
+      const flEnd = Math.round((flAfterAmort - flSweep)*10)/10;
+      // Second Lien: sweep only (no amort), floored at 0
+      const slSweep = Math.min(slBeg, Math.max(0, sweepCash*slSweepPct/100));
+      const slEnd = Math.round((slBeg - slSweep)*10)/10;
+      years.push({
+        yr:i+1, rev:Math.round(rev*10)/10, gp:Math.round(gp*10)/10, fixed, ebitda:Math.round(ebitda*10)/10,
+        dna, ebit:Math.round(ebit*10)/10, interest, ebt:Math.round(ebt*10)/10, tax:Math.round(tax*10)/10,
+        ni:Math.round(ni*10)/10, capex, nwc, lfcf:Math.round(lfcf*10)/10,
+        flBeg:Math.round(flBeg*10)/10, slBeg:Math.round(slBeg*10)/10,
+        flAmort:Math.round(flAmort*10)/10, flSweep:Math.round(flSweep*10)/10, slSweep:Math.round(slSweep*10)/10,
+        flEnd, slEnd, flRate, slRate,
+      });
+      flBeg = flEnd; slBeg = slEnd;
+    }
+
+    const exitEbitda = years[4].ebitda;
+    const exitEV = exitEbitda*dd.exitMultiple;
+    const exitFLDebt = years[4].flEnd;
+    const exitSLDebt = years[4].slEnd;
+    const exitTotalDebt = Math.round((exitFLDebt+exitSLDebt)*10)/10;
+    const exitEquity = Math.round((exitEV - exitTotalDebt)*10)/10;
+
+    // ---- Lender returns (dated cash flows, solve IRR) ----
+    // First Lien flows: t0 = -(flDebt0) + financing fee attributable to FL (pro-rata by debt)
+    const flFeeShare = totalDebt0>0 ? financingFees*(flDebt0/totalDebt0) : 0;
+    const slFeeShare = totalDebt0>0 ? financingFees*(slDebt0/totalDebt0) : 0;
+    function lenderFlows(debt0, feeShare, key){
+      const flows = [ -debt0 + feeShare ]; // net funded at close (fees reduce Ares's outlay / add to yield)
+      for (let i=0;i<5;i++){
+        const y = years[i];
+        let cf = key==='fl' ? (y.flBeg*y.flRate/100) + y.flAmort + y.flSweep
+                            : (y.slBeg*y.slRate/100) + y.slSweep;
+        if (i===4) cf += (key==='fl' ? y.flEnd : y.slEnd); // final payoff of remaining balance
+        flows.push(Math.round(cf*100)/100);
+      }
+      return flows;
+    }
+    const flFlows = flDebt0>0 ? lenderFlows(flDebt0, flFeeShare, 'fl') : null;
+    const slFlows = slDebt0>0 ? lenderFlows(slDebt0, slFeeShare, 'sl') : null;
+    const flIRR = flFlows ? irr(flFlows) : null;
+    const slIRR = slFlows ? irr(slFlows) : null;
+    // blended: sum both tranches' flows year-by-year
+    let blendedFlows = null;
+    if (flFlows || slFlows){
+      blendedFlows = [];
+      for (let i=0;i<6;i++){
+        blendedFlows.push((flFlows?flFlows[i]:0) + (slFlows?slFlows[i]:0));
+      }
+    }
+    const blendedIRR = blendedFlows ? irr(blendedFlows) : null;
+
+    // ---- Recovery: exit EV vs debt, First Lien senior ----
+    const flRecovery = exitFLDebt>0 ? Math.min(1, exitEV/exitFLDebt) : 1;
+    const slRecovery = exitSLDebt>0 ? Math.min(1, Math.max(0, exitEV-exitFLDebt)/exitSLDebt) : 1;
+
+    return {
+      fl, sl, flRate, slRate, entryEbitda, flDebt0, slDebt0, totalDebt0,
+      entryEV, transactionFees, financingFees, cashToBS, totalUses, rolloverEquity, sponsorEquity, totalEquity,
+      flAmortAnnual, years, exitEbitda, exitEV, exitFLDebt, exitSLDebt, exitTotalDebt, exitEquity,
+      flIRR, slIRR, blendedIRR, flFlows, slFlows, blendedFlows, flRecovery, slRecovery,
+    };
+  }
+
+  // IRR via bisection on NPV; returns percent or null if no sign change.
+  function irr(flows){
+    function npv(r){ let s=0; for (let i=0;i<flows.length;i++) s += flows[i]/Math.pow(1+r,i); return s; }
+    let lo=-0.9, hi=2.0;
+    let nlo=npv(lo), nhi=npv(hi);
+    if (nlo*nhi > 0) return null;
+    for (let k=0;k<200;k++){
+      const mid=(lo+hi)/2, nm=npv(mid);
+      if (Math.abs(nm)<1e-6) return Math.round(mid*1000)/10;
+      if (nlo*nm < 0){ hi=mid; nhi=nm; } else { lo=mid; nlo=nm; }
+    }
+    return Math.round(((lo+hi)/2)*1000)/10;
+  }
+
+  function ddClose(a,b,tol){ return Math.abs(parseFloat(a)-b) <= tol; }
+
+  function buildDeepDiveSection(cs){
+    const dd = cs.dd;
+    const wrap = el('<div></div>');
+    wrap.appendChild(el(`<div class="pc-sectionlabel">5-Year Deep Dive</div>`));
+
+    // ---- Stage 1: structure selection ----
+    if (!dd.generated){
+      wrap.appendChild(el(`<div class="pc-sub" style="margin-bottom:10px;">Pick the financing structure Ares would offer, then generate the model.</div>`));
+      wrap.appendChild(buildTrancheSelector(cs, 'flIdx', 'slIdx', (cs)=>{ cs.dd.generated=false; }));
+      if (dd.flIdx !== null && dd.slIdx !== null){
+        wrap.appendChild(buildDDStructureCard(cs));
+        wrap.appendChild(buildSweepInputs(cs));
+        const genBtn = el('<button class="pc-checkbtn">Generate 5-Year Model</button>');
+        genBtn.onclick = ()=>{
+          dd.entryMultiple = numGen(6.0,9.0,1,0.5);
+          dd.exitMultiple = numGen(6.0,9.0,1,0.5);
+          dd.transactionFeesPct = numGen(1.5,2.5,2,0.5);
+          dd.financingFeesPct = numGen(2.0,4.0,2,0.5);
+          dd.rolloverPct = numGen(5,15,0,5);
+          const cashRaw = cs.company.entryEbitda*rand(0.10,0.20,3);
+          dd.cashToBS = state.mentalMath ? Math.round(cashRaw) : Math.round(cashRaw*10)/10;
+          dd.generated = true;
+          saveState(); render();
+        };
+        wrap.appendChild(genBtn);
+      }
+      return wrap;
+    }
+
+    const m = computeModel(cs);
+
+    // ---- Assumptions + Sources & Uses ----
+    wrap.appendChild(buildAssumptionsCard(cs, m));
+    wrap.appendChild(buildSourcesUsesCard(cs, m));
+    wrap.appendChild(buildProjectionsCard(cs, m));
+
+    // ---- The model input grid ----
+    wrap.appendChild(buildModelGrid(cs, m));
+
+    if (!dd.checked) return wrap;
+
+    // ---- Returns step (unlocks after model checked) ----
+    wrap.appendChild(buildReturnsCard(cs, m));
+
+    if (dd.returnsChecked){
+      wrap.appendChild(buildDecisionCard(cs, m));
+    }
+    return wrap;
+  }
+
+  function buildDDStructureCard(cs){
+    const t = trancheStats(cs, 'flIdx', 'slIdx');
+    return el(`
+      <div class="pc-card">
+        <div class="pc-term" style="font-size:14px;">Proposed structure</div>
+        <div class="pc-inputs" style="margin-top:6px;">
+          ${t.fl.mult>0 ? t.fl.label + ' → $' + t.flDebt.toFixed(1) + 'M @ ' + t.flRate.toFixed(2) + '%<br/>' : t.fl.label + '<br/>'}
+          ${t.sl.mult>0 ? t.sl.label + ' → $' + t.slDebt.toFixed(1) + 'M @ ' + t.slRate.toFixed(2) + '%<br/>' : ''}
+          Total Debt: <b>$${t.totalDebt.toFixed(1)}M</b> (${t.totalLev.toFixed(2)}x entry EBITDA)
+        </div>
+      </div>`);
+  }
+
+  function buildAssumptionsCard(cs, m){
+    const c = cs.company, dd = cs.dd;
+    return el(`
+      <div class="pc-card">
+        <div class="pc-term" style="font-size:14px;">Assumptions (given)</div>
+        <div class="pc-inputs" style="margin-top:6px;">
+          Gross Margin: <b>${c.grossMarginPct.toFixed(1)}%</b> &nbsp;·&nbsp; Tax Rate: <b>${cs.taxRate}%</b> &nbsp;·&nbsp; SOFR: <b>${SOFR_BASE.toFixed(2)}%</b><br/>
+          Entry Multiple: <b>${dd.entryMultiple.toFixed(2)}x</b> &nbsp;·&nbsp; Exit Multiple: <b>${dd.exitMultiple.toFixed(2)}x</b><br/>
+          Transaction Fees: <b>${dd.transactionFeesPct.toFixed(2)}%</b> of EV &nbsp;·&nbsp; Financing Fees: <b>${dd.financingFeesPct.toFixed(2)}%</b> of Total Debt<br/>
+          Cash to Balance Sheet: <b>$${dd.cashToBS.toFixed(1)}M</b> &nbsp;·&nbsp; Rollover Equity: <b>${dd.rolloverPct.toFixed(0)}%</b> of EV<br/>
+          First Lien amortization: <b>1%/yr</b> ($${m.flAmortAnnual.toFixed(1)}M) &nbsp;·&nbsp; Sweep: <b>${dd.flSweepPct||0}%</b> FL / <b>${dd.slSweepPct||0}%</b> SL of positive LFCF<br/>
+          <span style="color:var(--slate)">Interest is charged on each year's <b>beginning</b> debt balance (SOFR + spread).</span>
+        </div>
+      </div>`);
+  }
+
+  function buildSourcesUsesCard(cs, m){
+    return el(`
+      <div class="pc-card">
+        <div class="pc-term" style="font-size:14px;">Sources &amp; Uses</div>
+        <div class="pc-inputs" style="margin-top:6px;">
+          <u>Uses</u><br/>
+          Purchase Price (Entry EV @ ${cs.dd.entryMultiple.toFixed(2)}x): <b>$${m.entryEV.toFixed(1)}M</b><br/>
+          Transaction Fees: <b>$${m.transactionFees.toFixed(1)}M</b><br/>
+          Cash to Balance Sheet: <b>$${m.cashToBS.toFixed(1)}M</b><br/>
+          Financing Fees: <b>$${m.financingFees.toFixed(1)}M</b><br/>
+          Total Uses: <b>$${m.totalUses.toFixed(1)}M</b><br/><br/>
+          <u>Sources</u><br/>
+          First Lien: <b>$${m.flDebt0.toFixed(1)}M</b> &nbsp;·&nbsp; Second Lien: <b>$${m.slDebt0.toFixed(1)}M</b><br/>
+          Rollover Equity (${cs.dd.rolloverPct.toFixed(0)}% of EV): <b>$${m.rolloverEquity.toFixed(1)}M</b><br/>
+          Sponsor Equity (plug): <b>$${m.sponsorEquity.toFixed(1)}M</b><br/>
+          Total Sources: <b>$${(m.totalDebt0+m.totalEquity).toFixed(1)}M</b>
+        </div>
+      </div>`);
+  }
+
+  function buildProjectionsCard(cs, m){
+    const c = cs.company;
+    const cells = (arr,fmt)=>arr.map(v=>`<td style="padding:3px 8px;text-align:right;">${fmt(v)}</td>`).join('');
+    const d1 = v=>'$'+v.toFixed(1);
+    return el(`
+      <div class="pc-card">
+        <div class="pc-term" style="font-size:14px;">Given projections &amp; cost lines</div>
+        <div style="overflow-x:auto;margin-top:8px;">
+        <table style="font-family:var(--font-mono);font-size:12px;border-collapse:collapse;width:100%;">
+          <tr style="color:var(--slate);"><td style="padding:3px 8px;">Year</td>${[1,2,3,4,5].map(y=>`<td style="padding:3px 8px;text-align:right;">${y}</td>`).join('')}</tr>
+          <tr><td style="padding:3px 8px;">Revenue</td>${cells(c.revenues,d1)}</tr>
+          <tr><td style="padding:3px 8px;">Fixed Costs / SG&amp;A</td>${cells(c.fixedCosts,d1)}</tr>
+          <tr><td style="padding:3px 8px;">D&amp;A</td>${cells(c.dna,d1)}</tr>
+          <tr><td style="padding:3px 8px;">CapEx</td>${cells(c.capex,d1)}</tr>
+          <tr><td style="padding:3px 8px;">Increase in NWC</td>${cells(c.nwc,d1)}</tr>
+        </table>
+        </div>
+        <div class="pc-context" style="margin-top:8px;">Gross Profit = Revenue × ${c.grossMarginPct.toFixed(1)}%. Everything below EBITDA you compute yourself.</div>
+      </div>`);
+  }
+
+  function buildModelGrid(cs, m){
+    const dd = cs.dd;
+    const wrap = el('<div class="pc-exercise"></div>');
+    wrap.appendChild(el(`<h3>Build the model — enter EBITDA, Levered FCF, and ending debt balances</h3>`));
+    wrap.appendChild(el(`<div class="pc-context">Fill all five years, then check everything at once. Ending debt = beginning − amortization − sweep. Interest runs off the beginning balance. +20 XP per correct cell.</div>`));
+
+    const rows = [
+      ['EBITDA', 'inEbitda', y=>y.ebitda],
+      ['Levered FCF', 'inLfcf', y=>y.lfcf],
+      ['First Lien — ending balance', 'inFLEnd', y=>y.flEnd],
+      ['Second Lien — ending balance', 'inSLEnd', y=>y.slEnd],
+    ];
+
+    const table = el('<div style="overflow-x:auto;"></div>');
+    const tbl = document.createElement('table');
+    tbl.style.cssText = 'font-family:var(--font-mono);font-size:12px;border-collapse:collapse;width:100%;';
+    const hdr = document.createElement('tr');
+    hdr.innerHTML = `<td style="color:var(--slate);padding:4px 8px;">Line</td>` + [1,2,3,4,5].map(y=>`<td style="color:var(--slate);padding:4px 8px;text-align:center;">Y${y}</td>`).join('');
+    tbl.appendChild(hdr);
+
+    rows.forEach(([label, key, keyFn])=>{
+      const tr = document.createElement('tr');
+      const labelTd = document.createElement('td');
+      labelTd.style.cssText = 'padding:4px 8px;white-space:nowrap;';
+      labelTd.textContent = label;
+      tr.appendChild(labelTd);
+      for (let i=0;i<5;i++){
+        const td = document.createElement('td');
+        td.style.cssText = 'padding:2px 4px;';
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = dd[key][i];
+        inp.placeholder = '—';
+        inp.style.cssText = 'width:64px;font-family:var(--font-mono);font-size:12px;padding:5px 4px;border:1px solid var(--slate);border-radius:3px;text-align:right;';
+        if (dd.checked){
+          inp.disabled = true;
+          const ok = ddClose(dd[key][i], keyFn(m.years[i]), 0.15);
+          inp.style.borderColor = ok ? 'var(--green)' : 'var(--red)';
+          inp.style.background = ok ? 'rgba(47,107,74,0.12)' : 'rgba(138,53,53,0.12)';
+        } else {
+          inp.oninput = ()=>{ dd[key][i] = inp.value; };
+        }
+        td.appendChild(inp);
+        tr.appendChild(td);
+      }
+      tbl.appendChild(tr);
+    });
+    table.appendChild(tbl);
+    wrap.appendChild(table);
+
+    if (!dd.checked){
+      const btn = el('<button class="pc-checkbtn" style="margin-top:12px;">Check All</button>');
+      btn.onclick = ()=>{
+        let correct = 0, total = 0;
+        rows.forEach(([label,key,keyFn])=>{
+          for (let i=0;i<5;i++){
+            total++;
+            if (dd[key][i] !== '' && ddClose(dd[key][i], keyFn(m.years[i]), 0.15)) correct++;
+          }
+        });
+        dd.checked = true;
+        addXP(correct*20);
+        saveState(); render();
+      };
+      wrap.appendChild(btn);
+    } else {
+      // score + answer key
+      let correct = 0, total = 0;
+      rows.forEach(([label,key,keyFn])=>{ for (let i=0;i<5;i++){ total++; if (dd[key][i]!=='' && ddClose(dd[key][i], keyFn(m.years[i]),0.15)) correct++; } });
+      wrap.appendChild(el(`<div class="pc-feedback ${correct===total?'ok':'bad'}" style="margin-top:10px;">${correct} / ${total} cells correct.</div>`));
+      const keyBtn = el('<button class="pc-formula-toggle" style="margin-top:8px;">Show full answer key</button>');
+      const keyBox = el('<div style="display:none;margin-top:8px;overflow-x:auto;"></div>');
+      keyBox.appendChild(buildAnswerKeyTable(m));
+      keyBtn.onclick = ()=>{ const show = keyBox.style.display==='none'; keyBox.style.display = show?'block':'none'; keyBtn.textContent = show?'Hide answer key':'Show full answer key'; };
+      wrap.appendChild(keyBtn); wrap.appendChild(keyBox);
+      if (!dd.returnsShown){
+        const contBtn = el('<button class="pc-checkbtn" style="margin-top:12px;">Continue to lender returns →</button>');
+        contBtn.onclick = ()=>{ dd.returnsShown = true; saveState(); render(); };
+        wrap.appendChild(contBtn);
+      }
+    }
+    return wrap;
+  }
+
+  function buildAnswerKeyTable(m){
+    const tbl = document.createElement('table');
+    tbl.style.cssText = 'font-family:var(--font-mono);font-size:11.5px;border-collapse:collapse;width:100%;';
+    const line = (label, fn, bold)=>{
+      const tr = document.createElement('tr');
+      if (bold) tr.style.fontWeight='600';
+      tr.innerHTML = `<td style="padding:2px 8px;white-space:nowrap;">${label}</td>` + m.years.map(y=>`<td style="padding:2px 8px;text-align:right;">${fn(y)}</td>`).join('');
+      tbl.appendChild(tr);
+    };
+    const hdr = document.createElement('tr');
+    hdr.style.color = 'var(--slate)';
+    hdr.innerHTML = `<td style="padding:2px 8px;">Line</td>` + [1,2,3,4,5].map(y=>`<td style="padding:2px 8px;text-align:right;">Y${y}</td>`).join('');
+    tbl.appendChild(hdr);
+    line('Revenue', y=>'$'+y.rev.toFixed(1));
+    line('Gross Profit', y=>'$'+y.gp.toFixed(1));
+    line('less Fixed Costs', y=>'$'+y.fixed.toFixed(1));
+    line('EBITDA', y=>'$'+y.ebitda.toFixed(1), true);
+    line('less D&A', y=>'$'+y.dna.toFixed(1));
+    line('EBIT', y=>'$'+y.ebit.toFixed(1));
+    line('less Interest', y=>'$'+y.interest.toFixed(1));
+    line('EBT', y=>'$'+y.ebt.toFixed(1));
+    line('less Tax', y=>'$'+y.tax.toFixed(1));
+    line('Net Income', y=>'$'+y.ni.toFixed(1));
+    line('plus D&A', y=>'$'+y.dna.toFixed(1));
+    line('less CapEx', y=>'$'+y.capex.toFixed(1));
+    line('less NWC', y=>'$'+y.nwc.toFixed(1));
+    line('Levered FCF', y=>'$'+y.lfcf.toFixed(1), true);
+    line('FL beginning', y=>'$'+y.flBeg.toFixed(1));
+    line('FL amort', y=>'-$'+y.flAmort.toFixed(1));
+    line('FL sweep', y=>'-$'+y.flSweep.toFixed(1));
+    line('FL ending', y=>'$'+y.flEnd.toFixed(1), true);
+    line('SL beginning', y=>'$'+y.slBeg.toFixed(1));
+    line('SL sweep', y=>'-$'+y.slSweep.toFixed(1));
+    line('SL ending', y=>'$'+y.slEnd.toFixed(1), true);
+    return tbl;
+  }
+
+  function buildReturnsCard(cs, m){
+    const dd = cs.dd;
+    const wrap = el('<div class="pc-exercise"></div>');
+    wrap.appendChild(el(`<h3>Lender returns — what does Ares earn?</h3>`));
+    wrap.appendChild(el(`<div class="pc-context">Build each tranche's cash flows: at close, principal funded net of its share of financing fees (fees boost yield); each year, interest on the beginning balance + amortization + sweep; at exit, the remaining balance is paid off. Solve the IRR. Then the blended IRR across both, and the base recovery on the position.</div>`));
+
+    const fields = [];
+    if (m.flDebt0>0) fields.push(['First Lien IRR (%)', 'inFLIrr', m.flIRR]);
+    if (m.slDebt0>0) fields.push(['Second Lien IRR (%)', 'inSLIrr', m.slIRR]);
+    fields.push(['Blended IRR (%)', 'inBlendedIrr', m.blendedIRR]);
+
+    fields.forEach(([label,key,ans])=>{
+      const row = el('<div class="pc-answer-row" style="flex-wrap:wrap;margin-top:8px;"></div>');
+      row.appendChild(el(`<span style="font-family:var(--font-mono);font-size:11.5px;color:var(--slate);width:100%;">${label}</span>`));
+      const inp = el(`<input type="text" placeholder="e.g. 11.5" value="${dd[key]}" ${dd.returnsChecked?'disabled':''}/>`);
+      row.appendChild(inp);
+      if (dd.returnsChecked && ans!==null){
+        const ok = ddClose(dd[key], ans, 0.6);
+        inp.style.borderColor = ok?'var(--green)':'var(--red)';
+        inp.style.background = ok?'rgba(47,107,74,0.12)':'rgba(138,53,53,0.12)';
+      } else if (!dd.returnsChecked){
+        inp.oninput = ()=>{ dd[key] = inp.value; };
+      }
+      wrap.appendChild(row);
+    });
+
+    // recovery
+    const recRow = el('<div class="pc-answer-row" style="flex-wrap:wrap;margin-top:8px;"></div>');
+    recRow.appendChild(el(`<span style="font-family:var(--font-mono);font-size:11.5px;color:var(--slate);width:100%;">Base recovery on First Lien (%) — exit EV ÷ FL debt, capped at 100</span>`));
+    const recInp = el(`<input type="text" placeholder="e.g. 100" value="${dd.inRecovery}" ${dd.returnsChecked?'disabled':''}/>`);
+    recRow.appendChild(recInp);
+    const recAns = Math.round(m.flRecovery*1000)/10;
+    if (dd.returnsChecked){
+      const ok = ddClose(dd.inRecovery, recAns, 2);
+      recInp.style.borderColor = ok?'var(--green)':'var(--red)';
+      recInp.style.background = ok?'rgba(47,107,74,0.12)':'rgba(138,53,53,0.12)';
+    } else {
+      recInp.oninput = ()=>{ dd.inRecovery = recInp.value; };
+    }
+    wrap.appendChild(recRow);
+
+    if (!dd.returnsChecked){
+      const btn = el('<button class="pc-checkbtn" style="margin-top:12px;">Check returns</button>');
+      btn.onclick = ()=>{
+        let correct=0, total=0;
+        fields.forEach(([label,key,ans])=>{ if(ans!==null){ total++; if(dd[key]!=='' && ddClose(dd[key],ans,0.6)) correct++; } });
+        total++; if (dd.inRecovery!=='' && ddClose(dd.inRecovery, recAns, 2)) correct++;
+        dd.returnsChecked = true;
+        addXP(correct*35);
+        saveState(); render();
+      };
+      wrap.appendChild(btn);
+    } else {
+      // reveal answers + stress scenario
+      wrap.appendChild(el(`<div class="pc-feedback ok" style="margin-top:10px;">
+        First Lien IRR: <b>${m.flIRR!==null?m.flIRR.toFixed(1)+'%':'n/a'}</b> ·
+        Second Lien IRR: <b>${m.slIRR!==null?m.slIRR.toFixed(1)+'%':'n/a'}</b> ·
+        Blended: <b>${m.blendedIRR!==null?m.blendedIRR.toFixed(1)+'%':'n/a'}</b><br/>
+        Base recovery — FL: <b>${(m.flRecovery*100).toFixed(0)}%</b>, SL: <b>${(m.slRecovery*100).toFixed(0)}%</b> (exit EV $${m.exitEV.toFixed(1)}M vs. FL $${m.exitFLDebt.toFixed(1)}M / SL $${m.exitSLDebt.toFixed(1)}M)
+      </div>`));
+      wrap.appendChild(buildStressCard(cs, m));
+    }
+    return wrap;
+  }
+
+  function buildStressCard(cs, m){
+    // stress: compress exit multiple by 2.0x (floor 4.0x), recompute recovery
+    const stressMult = Math.max(4.0, cs.dd.exitMultiple - 2.0);
+    const stressExitEV = m.exitEbitda*stressMult;
+    const flRec = m.exitFLDebt>0 ? Math.min(1, stressExitEV/m.exitFLDebt) : 1;
+    const slRec = m.exitSLDebt>0 ? Math.min(1, Math.max(0, stressExitEV-m.exitFLDebt)/m.exitSLDebt) : 1;
+    const flLoss = flRec < 1, slLoss = slRec < 1;
+    return el(`
+      <div class="pc-card" style="margin-top:12px;border-color:${(flLoss||slLoss)?'var(--red)':'rgba(0,9,52,0.1)'};">
+        <div class="pc-term" style="font-size:14px;">Downside / stress recovery</div>
+        <div class="pc-inputs" style="margin-top:6px;">
+          Stress: exit multiple compresses to <b>${stressMult.toFixed(2)}x</b> (from ${cs.dd.exitMultiple.toFixed(2)}x) → exit EV <b>$${stressExitEV.toFixed(1)}M</b><br/>
+          First Lien recovery: <b style="color:${flLoss?'var(--red)':'var(--green)'};">${(flRec*100).toFixed(0)}%</b> &nbsp;·&nbsp;
+          Second Lien recovery: <b style="color:${slLoss?'var(--red)':'var(--green)'};">${(slRec*100).toFixed(0)}%</b><br/>
+          <span style="color:var(--slate)">${(flLoss||slLoss) ? 'Under this stress, the position takes a principal loss — exactly the scenario Ares underwrites against.' : 'Even under this stress, both tranches are fully covered by exit value.'}</span>
+        </div>
+      </div>`);
+  }
+
+  function buildDecisionCard(cs, m){
+    const dd = cs.dd;
+    const wrap = el('<div class="pc-quizcard"></div>');
+    if (!dd.decision){
+      wrap.appendChild(el(`<div class="pc-quiz-label">FINAL CALL</div>`));
+      wrap.appendChild(el(`<div class="pc-quiz-q" style="font-size:16px;">Given the returns and downside, what's your recommendation to the deal team?</div>`));
+      const row = el('<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"></div>');
+      const lendBtn = el('<button class="pc-nextbtn" style="background:var(--green);">LEND</button>');
+      const passBtn = el('<button class="pc-nextbtn" style="background:var(--red);">PASS</button>');
+      lendBtn.onclick = ()=>{ dd.decision='LEND'; dd.decisionDate=todayStr(); state.dealsByMonth = state.dealsByMonth||{}; const mk=monthKey(todayStr()); state.dealsByMonth[mk]=(state.dealsByMonth[mk]||0)+1; state.dealLog = state.dealLog||[]; state.dealLog.unshift({name:'LEND — '+cs.company.name, date:todayStr()}); state.dealLog=state.dealLog.slice(0,5); addXP(75); saveState(); render(); };
+      passBtn.onclick = ()=>{ dd.decision='PASS'; dd.decisionDate=todayStr(); state.dealsPassed=(state.dealsPassed||0)+1; addXP(75); saveState(); render(); };
+      row.appendChild(lendBtn); row.appendChild(passBtn);
+      wrap.appendChild(row);
+    } else {
+      wrap.appendChild(el(`<div class="pc-quiz-label">DECISION LOGGED</div>`));
+      wrap.appendChild(el(`<div class="pc-quiz-q" style="font-size:18px;color:${dd.decision==='LEND'?'#8ee0a8':'#e08a8a'};">${dd.decision}</div>`));
+      wrap.appendChild(el(`<div class="pc-xptag">Logged ${dd.decisionDate}. Blended lender IRR was ${m.blendedIRR!==null?m.blendedIRR.toFixed(1)+'%':'n/a'}. Start a new case study above to run another.</div>`));
+    }
+    return wrap;
+  }
+
+  // ---------------- PPT & Excel Shortcuts ----------------
+  const PPT_SHORTCUTS = [
+    ['Open/close the ribbon','Ctrl F1',1],
+    ['Jump to Normal view','Alt W L',1],
+    ['Toggle the Notes pane','Ctrl Shift H',1],
+    ['Paste as picture','Alt H V U',1],
+    ['Open the Paste Special dialog box','Ctrl Alt V',1],
+    ['Start the slideshow from the beginning','F5',1],
+    ['Enter text editing mode with the text highlighted','F2',1],
+    ['Group objects','Ctrl G',1],
+    ['Ungroup objects','Ctrl Shift G',1],
+    ['Change font size','Ctrl Shift < / Ctrl Shift >',1],
+    ['Change shape size','Shift Arrow',1],
+    ['Move a shape in small increments','Ctrl Arrow',1],
+    ['Rotate a shape in 15° increments','Alt Left Arrow / Alt Right Arrow',1],
+    ['Change shape size in small increments','Ctrl Shift Arrow',1],
+    ['Rotate a shape in 1° increments','Ctrl Alt Left Arrow / Ctrl Alt Right Arrow',1],
+    ['Duplicate','Ctrl D',1],
+    ['Duplicate slide','Ctrl Shift D',1],
+    ['Jump to an object and update its number (challenge-slide trick)','Tab F1 Right Arrow Backspace Type Esc',0],
+    ['Force a straight line, or force a shape into a circle/square','Shift',1],
+    ['Create an exact aligned copy of a shape','Ctrl Shift Drag',0],
+    ['Find and Replace','Ctrl H',1],
+    ['Regroup objects for an easy grab','Ctrl Shift J',1],
+    ['Add bullets','Alt H U',1],
+    ['Apply copied formatting (Format Painter)','Ctrl Shift V',1],
+    ['Format Painter — copy then apply','Ctrl Shift C / Ctrl Shift V',0],
+    ['Insert a comment','Shift F2',1],
+    ['Slide Sorter view','Alt W I',1],
+    ['Insert placeholder text (Rand function)','Alt Equals',0],
+    ['Align text (top / middle / bottom submenu)','Alt H A T',1],
+    ['Open the Format Shape task pane (shape selected)','Alt 5',1],
+    ['Add an arrowhead to a line','Alt 4 R',1],
+    ['Open Format Shape dialog box','Right Click Z',0],
+    ['Change font','Alt H F',1],
+    ['Jump to first slide / last slide','Home / End',1],
+    ['Align (ribbon shortcut)','Alt 1',1],
+    ['Font color','Alt 2',1],
+    ['Fill shape','Alt 3',1],
+    ['Shape outline','Alt 4',1],
+    ['Arrange','Alt 6',1],
+    ['Font size (ribbon shortcut)','Alt 7',1],
+    ['Align text left','Ctrl L',1],
+    ['Align text right','Ctrl R',1],
+    ['Align text center','Ctrl E',1],
+    ['Paste Special — text only','Alt H V T',1],
+    ['Paste Special — keep source formatting','Alt H V K',1],
+    ['Open the Paragraph dialog box','Alt H P G',1],
+    ['Highlight all text above the cursor','Ctrl Shift Up Arrow',1],
+    ['Show the current slide in Slideshow mode','Shift F5',1],
+    ['Flip a shape horizontally','Alt 6 H O',1],
+    ['Set a shape\'s height','Alt J D H',1],
+    ['Remove all borders in a table','Alt 0 3 N',1],
+    ['Insert a line/page break','Shift Enter',1],
+    ['Open the Selection Pane','Alt F10',1],
+    ['Redo','F4 / Ctrl Y',1],
+    ['Close the file','Ctrl W',1],
+    ['Reset slide layout for content placeholders','Alt H Q',1],
+    ['Layout tab shortcut to change slide layout','Alt H L',1],
+    ['Promote or demote a list level','Alt Shift Left Arrow / Alt Shift Right Arrow',1],
+    ['Switch to Outline view','Ctrl Shift Tab',1],
+    ['Insert a new slide (also jumps between placeholders)','Ctrl Enter',1],
+    ['Open the Header & Footer dialog box','Alt Shift D',1],
+    ['Open Slide Master view','Alt W M',1],
+    ['Make a color transparent','Picture Format Color Set Transparent Color',0],
+    ['Compress pictures','Picture Format Compress Pictures',0],
+    ['Move to next / previous slide','Page Down / Page Up',1],
+    ['Step back through an open Alt-ribbon menu','Esc',1],
+    ['Exit the Alt ribbon shortcuts entirely','Alt',1],
+    ['Delete a whole word','Ctrl Backspace',1],
+    ['Jump to the next object (layering order)','Tab',1],
+    ['Jump to the previous object','Shift Tab',1],
+    ['Draw a selection rectangle (must fully cover objects)','Drag With Mouse',0],
+    ['Deselect an object','Shift Click',1],
+    ['Select all objects on a slide','Ctrl A',1],
+    ['Resize multiple objects at once','Select Then Drag',0],
+    ['Copy and drag a shape aligned to its original position','Ctrl Shift Drag',0],
+    ['Resize an object without distorting it','Shift',1],
+    ['Navigate a table','Arrow Tab Shift Tab',0],
+    ['Highlight a row in a table','Hover Click Black Arrow',0],
+    ['Delete a row in a table','Right Click Delete Or Backspace',0],
+    ['Move a chart','Ctrl Click Then Arrow',0],
+    ['Open Chart Format for the selected element','Ctrl 1',1],
+    ['Save a chart as a template','Right Click Save As Template',0],
+    ['Switch row and column on a chart','Chart Design Switch Row Column',0],
+    ['Reset a slide layout back into its template position','Home Tab',0],
+    ['Smooth-crop an image','Alt',1],
+    ['What\'s needed to bold or highlight a word','Cursor In Word',0],
+  ];
+
+  const EXCEL_SHORTCUTS = [
+    ['Add a worksheet','Alt I W / Shift F11',1],
+    ['Navigate between sheets','Ctrl Page Down / Ctrl Page Up',1],
+    ['Insert a chart','Alt N C',1],
+    ['New workbook','Ctrl N',1],
+    ['Save file','Ctrl S',1],
+    ['Open file','Ctrl O',1],
+    ['Print file','Ctrl P',1],
+    ['Refresh data tables','F9',1],
+    ['Protect workbook with a password','Alt F I P',1],
+    ['Autofit row width/height','Double Click Border',0],
+    ['Change zoom size','Alt V Z',1],
+    ['Bold','Ctrl B',1],
+    ['Set column/row width','Highlight Then Set Width',0],
+    ['Highlight a column / a row','Ctrl Space / Shift Space',1],
+    ['Open the Format Cells dialog box','Ctrl 1',1],
+    ['Paste Special','Alt E S',1],
+    ['Paste Special — Formats','Alt E S T',1],
+    ['Paste Special — Values','Alt E S V',1],
+    ['Paste Special — Formulas','Alt E S F',1],
+    ['Paste Special — Transpose','Alt E S E',1],
+    ['Paste Special — Multiply / Divide','Alt E S M / Alt E S I',1],
+    ['Clear all','Alt H E',1],
+    ['Freeze Panes','Cursor Then Freeze Panes',0],
+    ['Split Panes','Cursor Then Split Panes',0],
+    ['Jump between split panes','Shift F6',1],
+    ['Redo','Ctrl Y',1],
+    ['Insert / view a comment','Shift F2',1],
+    ['Fill Right / Fill Down','Ctrl R / Ctrl D',1],
+    ['Add a row','Alt I R / Ctrl Shift Plus',1],
+    ['Add a column','Alt I C / Ctrl Shift Minus',1],
+    ['Delete Row / Delete Column','Alt H D R / Alt H D C',1],
+    ['Remove all borders','Ctrl Shift Underscore',1],
+    ['Cut','Ctrl X',1],
+    ['Name cells','Ctrl F3 / Alt N',1],
+    ['Anchor a cell reference (absolute reference toggle)','F4',1],
+    ['Sum / AutoSum','Alt Equals',1],
+    ['Rename worksheet','Alt H O R',1],
+    ['Delete worksheet','Alt E L',1],
+    ['Hide / Unhide rows or columns','Alt A H / Alt A J',1],
+    ['Create / Remove a group','Shift Alt Right Arrow / Shift Alt Left Arrow',1],
+    ['Group sheets together','Ctrl Shift Page Up / Ctrl Shift Page Down',1],
+    ['Go to precedent cell','Ctrl Left Bracket',1],
+    ['Go to dependent cell','Ctrl Right Bracket',1],
+    ['Show precedent arrows','Alt M P',1],
+    ['Show dependent arrows','Alt M D',1],
+    ['Remove tracer arrows','Alt M A A',1],
+    ['Go To Special','Ctrl G Alt S',0],
+    ['Conditional formatting','Alt H L / Alt O D',1],
+    ['Center Across Selection','Ctrl 1 Then Alignment',0],
+    ['Paste Values','Ctrl Shift V',1],
+    ['Find and Replace','Ctrl F',1],
+    ['Format Painter','Alt H F P',1],
+    ['Insert hyperlink','Ctrl K',1],
+    ['Create a dropdown menu (Data Validation List)','Alt D L',1],
+    ['Open a cell\'s dropdown menu','Alt Down Arrow',1],
+    ['Spellcheck','F7',1],
+    ['See all comments','Alt V C',1],
+    ['Insert a Data Table (What-If Analysis)','Alt D T',1],
+    ['Copy a sheet','Ctrl Drag',0],
+    ['Sort','Alt D S',1],
+    ['Subtotal','Alt A B',1],
+    ['Enter the AutoFilter dropdown','Alt Down Arrow',1],
+    ['Insert a PivotTable','Alt N V T',1],
+    ['Remove duplicates','Alt A M',1],
+    ['Flash Fill','Alt A F F',1],
+    ['Open the Name Manager / LAMBDA','Ctrl F3',1],
+    ['Record / stop a macro','Alt L R',1],
+    ['Show formulas','Ctrl Tilde',1],
+    ['Increase indent','Alt H 6',1],
+    ['Print Preview','Ctrl F2',1],
+    ['Insert today\'s date','Ctrl Semicolon',1],
+    ['Toggle Page Break Preview on/off','Alt W I / Alt W L',1],
+    ['Zoom in/out manually','Shift Scroll',0],
+    ['Move up a cell after entering data','Shift Enter',1],
+    ['Apply Accounting number format','Alt H K',1],
+    ['Create a new chart from selected data','F11',1],
+    ['Insert a page break','Alt P B I',1],
+    ['Navigate the ribbon','Alt Then Tab Space',0],
+    ['Move forward (ribbon/cells)','Tab',1],
+    ['Move backward','Shift Tab',1],
+    ['Return to your sheet after referencing another sheet\'s cell','Esc',1],
+    ['Bounce around a dialog box','Arrow Tab Shift Tab',0],
+    ['Decrease font size or number decimals','Arrows Or Type',0],
+    ['Toggle a checkbox on/off','Space',1],
+    ['Navigate between open workbooks','Ctrl Tab',1],
+    ['Get into a cell (edit mode)','F2',1],
+    ['Jump to beginning / end of a formula in a cell','Ctrl Home / Ctrl End',1],
+    ['Jump between words in a cell','Ctrl Arrow',1],
+    ['Highlight a word in a cell','Ctrl Shift Arrow',1],
+    ['Highlight a character in a cell','Shift Arrow',1],
+    ['Highlight the whole formula','Shift Up Arrow / Shift Down Arrow',1],
+    ['Get unstuck from Cell Edit mode','F2',1],
+    ['Create a line break inside a cell','Alt Enter',1],
+    ['Jump to a random sheet','Right Click Nav Arrows',0],
+    ['Jump to the first / last sheet','Ctrl Click',1],
+    ['Back out of the Alt ribbon shortcuts','Esc',1],
+    ['Highlight the current data region like a table','Ctrl Shift Space',1],
+    ['Navigate function argument options','Arrow Down Tab',0],
+    ['Return to column A of the current row','Home',1],
+    ['Toggle checkboxes','Space',1],
+    ['Increase / decrease indent','Alt H 6 / Alt H 5',1],
+    ['Select all and return to A1','Ctrl Shift Page Up Page Down Then Ctrl Home',0],
+    ['Move columns','Shift Drag Border',0],
+    ['Jump to the bottom-right corner of the used range','Ctrl End',1],
+    ['Trace cells after the first reference','Formulas Trace Precedents',0],
+    ['Add a checkered/dotted cell fill','Ctrl 1 Fill Cell Style',0],
+    ['Select all sheets','Right Click Select All Sheets',0],
+    ['Adjust page breaks by dragging','Alt P B I Then Drag',0],
+  ];
+
+  const KNOWN_WORDS = new Set(['ctrl','control','alt','shift','tab','esc','escape','enter','space','spacebar','backspace','delete','home','end','up','down','left','right','arrow','arrows','pgup','pgdn','pageup','pagedown','page','click','drag','hold','bracket','underscore','tilde','equals','plus','minus','then','or','and','the','a','to','in','of','on','with','after','before','without','distorting','word','cursor','row','column','width','submenu','template','style','fill','sheets','sheet','arrows.','type','numbers','nav','border','style.']);
+  function normKeyTokens(raw){
+    let s = raw.toLowerCase();
+    s = s.replace(/\([^)]*\)/g,' ');
+    s = s.replace(/[^a-z0-9\s]/g,' ');
+    let tokens = s.split(/\s+/).filter(Boolean);
+    let out = [];
+    tokens.forEach(t=>{
+      if (/^f\d{1,2}$/.test(t) || KNOWN_WORDS.has(t) || t.length<=1) { out.push(t); return; }
+      if (/^[a-z]+$/.test(t)) { out.push(...t.split('')); return; }
+      out.push(t);
+    });
+    return out;
+  }
+  function answerVariants(raw){ return raw.split(' / ').map(s=>s.trim()); }
+  function checkShortcutAnswer(userInput, correctRaw){
+    const userTokens = new Set(normKeyTokens(userInput));
+    if (userTokens.size===0) return false;
+    const variants = answerVariants(correctRaw);
+    return variants.some(v=>{
+      const correctTokens = normKeyTokens(v);
+      return correctTokens.length>0 && correctTokens.every(t=>userTokens.has(t));
+    });
+  }
+
+  let shortcutTool = 'ppt';
+  let shortcutMode = 'reference';
+  let shortcutDrillState = null;
+
+  function currentShortcutList(){ return (shortcutTool==='ppt' ? PPT_SHORTCUTS : EXCEL_SHORTCUTS); }
+
+  function newShortcutQuestion(){
+    const pool = currentShortcutList().filter(s=>s[2]===1);
+    const item = pool[Math.floor(Math.random()*pool.length)];
+    shortcutDrillState = { item, answered:false, userVal:'', correct:null };
+  }
+
+  function buildShortcuts(){
+    const wrap = el('<div></div>');
+    wrap.appendChild(el(`<div><div class="pc-h1">PowerPoint &amp; Excel Shortcuts</div><div class="pc-sub">CHEAT SHEETS FOR SPEED — MODELING, FORMATTING, DECK-BUILDING</div></div>`));
+
+    const toolBar = el('<div class="pc-filterbar"></div>');
+    [['ppt','PowerPoint'],['excel','Excel']].forEach(([key,label])=>{
+      const chip = el(`<button class="pc-chip ${shortcutTool===key?'active':''}">${label}</button>`);
+      chip.onclick = ()=>{ shortcutTool=key; shortcutDrillState=null; render(); };
+      toolBar.appendChild(chip);
+    });
+    wrap.appendChild(toolBar);
+
+    const modeBar = el('<div class="pc-filterbar"></div>');
+    [['reference','Reference'],['drill','Drill']].forEach(([key,label])=>{
+      const chip = el(`<button class="pc-chip ${shortcutMode===key?'active':''}">${label}</button>`);
+      chip.onclick = ()=>{ shortcutMode=key; if (key==='drill' && !shortcutDrillState) newShortcutQuestion(); render(); };
+      modeBar.appendChild(chip);
+    });
+    wrap.appendChild(modeBar);
+
+    if (shortcutMode==='reference') wrap.appendChild(buildShortcutReference());
+    else wrap.appendChild(buildShortcutDrill());
+    return wrap;
+  }
+
+  function buildShortcutReference(){
+    const wrap = el('<div></div>');
+    currentShortcutList().forEach(([q,a])=>{
+      wrap.appendChild(el(`
+        <div class="pc-card">
+          <div class="pc-term" style="font-size: 15.5px;">${q}</div>
+          <div class="pc-ex" style="margin-top:6px;">${a.replace(/ \/ /g,'&nbsp;&nbsp;or&nbsp;&nbsp;')}</div>
+        </div>`));
+    });
+    return wrap;
+  }
+
+  function buildShortcutDrill(){
+    const wrap = el('<div></div>');
+    if (!shortcutDrillState) newShortcutQuestion();
+    const ds = shortcutDrillState;
+    wrap.appendChild(el(`<div class="pc-sub">TYPE THE KEY COMBO — +10 XP PER CORRECT</div>`));
+    const card = el('<div class="pc-quizcard"></div>');
+    card.appendChild(el(`<div class="pc-quiz-label">${shortcutTool==='ppt'?'POWERPOINT':'EXCEL'} — WHAT'S THE SHORTCUT FOR:</div>`));
+    card.appendChild(el(`<div class="pc-quiz-q">${ds.item[0]}</div>`));
+    const inputRow = el('<div class="pc-answer-row"></div>');
+    const input = el('<input type="text" placeholder="e.g. Ctrl Shift V" style="flex:1;max-width:260px;"/>');
+    inputRow.appendChild(input);
+    if (!ds.answered){
+      const btn = el('<button class="pc-checkbtn">Check</button>');
+      btn.onclick = ()=>{
+        if (!input.value.trim()) return;
+        const ok = checkShortcutAnswer(input.value, ds.item[1]);
+        ds.answered = true; ds.correct = ok; ds.userVal = input.value;
+        if (ok) addXP(10);
+        saveState();
+        render();
+      };
+      inputRow.appendChild(btn);
+      input.addEventListener('keydown', (e)=>{ if (e.key==='Enter') btn.click(); });
+    } else {
+      input.value = ds.userVal; input.disabled = true;
+    }
+    card.appendChild(inputRow);
+    if (ds.answered){
+      card.appendChild(el(`<div class="pc-feedback ${ds.correct?'ok':'bad'}" style="margin-top:10px;">${ds.correct ? 'Correct — ' : 'Not quite — the shortcut is '}<b>${ds.item[1]}</b></div>`));
+      const next = el('<button class="pc-nextbtn">Next shortcut →</button>');
+      next.onclick = ()=>{ newShortcutQuestion(); render(); };
+      card.appendChild(next);
+    }
+    wrap.appendChild(card);
+    return wrap;
+  }
+
+  // ---------------- Portfolio Mix ----------------
+  const PORTFOLIO_INDUSTRY = [
+    {l:'Software & Services', v:24},
+    {l:'Diversified Financials', v:13},
+    {l:'Health Care Services', v:11},
+    {l:'Commercial & Professional Services', v:10},
+    {l:'Insurance Services', v:5},
+    {l:'Power Generation & Infrastructure', v:5},
+    {l:'Consumer Services', v:4},
+    {l:'Capital Goods', v:4},
+    {l:'Media & Entertainment', v:3},
+    {l:'Energy', v:2},
+    {l:'Pharma & Biotech', v:2},
+    {l:'Other', v:17},
+  ];
+  const PORTFOLIO_ASSETCLASS = [
+    {l:'First Lien Senior Secured', v:61},
+    {l:'Second Lien Senior Secured', v:10},
+    {l:'Subordinated / Mezzanine', v:8},
+    {l:'Preferred & Common Equity', v:12},
+    {l:'Investment Funds & Other', v:9},
+  ];
+  const PORTFOLIO_GEO = [
+    {l:'Northeast & Mid-Atlantic', v:32},
+    {l:'Southeast', v:22},
+    {l:'Midwest', v:18},
+    {l:'Southwest', v:14},
+    {l:'West', v:14},
+  ];
+
+  function buildBarSection(title, data){
+    const sec = el(`<div></div>`);
+    sec.appendChild(el(`<div class="pc-sectionlabel">${title}</div>`));
+    data.forEach(d=>{
+      sec.appendChild(el(`
+        <div class="pc-barrow">
+          <div class="lbl">${d.l}</div>
+          <div class="pc-barouter"><div class="pc-barinner navy" style="width:${d.v}%"></div></div>
+          <div style="width:40px;text-align:right;">${d.v}%</div>
+        </div>`));
+    });
+    return sec;
+  }
+
+  function buildPortfolioMix(){
+    const wrap = el('<div></div>');
+    wrap.appendChild(el(`<div><div class="pc-h1">ARCC Portfolio Mix</div><div class="pc-sub">HOW THE ACTUAL BOOK IS SPREAD — THE CONTEXT BEHIND THE EXERCISE NUMBERS</div></div>`));
+    wrap.appendChild(buildBarSection('Asset class (loan type)', PORTFOLIO_ASSETCLASS));
+    wrap.appendChild(buildBarSection('Industry', PORTFOLIO_INDUSTRY));
+    wrap.appendChild(buildBarSection('Geography', PORTFOLIO_GEO));
+    wrap.appendChild(el(`<div class="pc-illustrative">Illustrative, based on ARCC's most recent public filings and disclosures. The actual mix shifts every quarter — treat this as directional, not a live feed.</div>`));
+    return wrap;
+  }
+
+  // ---------------- Progress ----------------
+  function buildProgress(){
+    const wrap = el('<div></div>');
+    wrap.appendChild(el(`<div><div class="pc-h1">Progress</div><div class="pc-sub">TRACKED LOCALLY — RESETS ONLY IF YOU CLEAR IT</div></div>`));
+
+    const ri = rankInfo(state.xp);
+    const rankCard = el(`
+      <div class="pc-rankcard">
+        <div class="rk">${ri.current.name}</div>
+        <div class="nx">${state.xp} XP ${ri.next ? '· ' + (ri.next.min - state.xp) + ' XP to ' + ri.next.name : '· top rank reached'}</div>
+        <div class="bar"><div class="fill" style="width:${ri.pct}%"></div></div>
+      </div>`);
+    const ladder = el('<div class="pc-rankladder"></div>');
+    RANKS.forEach((r,i)=>{
+      const cls = i < ri.idx ? 'done' : (i===ri.idx ? 'current' : '');
+      ladder.appendChild(el(`<span class="pc-rankpip ${cls}">${r.name}</span>`));
+    });
+    rankCard.appendChild(ladder);
+    wrap.appendChild(rankCard);
+
+    const mastered = TERMS.filter(t=>boxOf(t.id)>=4).length;
+    const streak = Object.keys(state.daysActive).length;
+    const quizAcc = state.quizTotal ? Math.round(100*state.quizCorrect/state.quizTotal) : 0;
+
+    const grid = el('<div class="pc-statgrid"></div>');
+    grid.appendChild(el(`<div class="pc-stat"><div class="v">${mastered}/${TERMS.length}</div><div class="l">TERMS MASTERED</div></div>`));
+    grid.appendChild(el(`<div class="pc-stat"><div class="v">${quizAcc}%</div><div class="l">DRILL ACCURACY</div></div>`));
+    grid.appendChild(el(`<div class="pc-stat"><div class="v">${streak}</div><div class="l">DAYS ACTIVE</div></div>`));
+    wrap.appendChild(grid);
+
+    // Badges
+    wrap.appendChild(el(`<div class="pc-sectionlabel">Category badges</div>`));
+    const badgeGrid = el('<div class="pc-badgegrid"></div>');
+    let allDone = true;
+    CATS.forEach(cat=>{
+      const inCat = TERMS.filter(t=>t.cat===cat);
+      const done = inCat.every(t=>boxOf(t.id)>=4);
+      if (!done) allDone = false;
+      badgeGrid.appendChild(el(`
+        <div class="pc-badge ${done?'earned':''}">
+          <div class="ic">${done?'✓':'○'}</div>
+          <div class="nm">${cat}</div>
+        </div>`));
+    });
+    badgeGrid.appendChild(el(`
+      <div class="pc-badge ${allDone?'earned':''}">
+        <div class="ic">${allDone?'★':'○'}</div>
+        <div class="nm">Full Credit Committee</div>
+      </div>`));
+    wrap.appendChild(badgeGrid);
+
+    // Deals
+    wrap.appendChild(el(`<div class="pc-sectionlabel">Deals closed</div>`));
+    const months = Object.keys(state.dealsByMonth).sort().reverse().slice(0,3);
+    const totalDeals = Object.values(state.dealsByMonth).reduce((a,b)=>a+b,0);
+    const tombWall = el('<div class="pc-tombwall"></div>');
+    tombWall.appendChild(el(`<div class="pc-tomb"><div class="v">${totalDeals}</div><div class="l">TOTAL CLOSED</div></div>`));
+    tombWall.appendChild(el(`<div class="pc-tomb" style="background:var(--red);"><div class="v">${state.dealsPassed||0}</div><div class="l">CASE STUDIES PASSED</div></div>`));
+    months.forEach(mk=>{
+      tombWall.appendChild(el(`<div class="pc-tomb"><div class="v">${state.dealsByMonth[mk]}</div><div class="l">${monthLabel(mk).toUpperCase()}</div></div>`));
+    });
+    wrap.appendChild(tombWall);
+    if (state.dealLog.length){
+      const log = el('<div class="pc-deallog"></div>');
+      state.dealLog.forEach(d=>{
+        log.appendChild(el(`<div class="row"><span>${d.name}</span><span>${d.date}</span></div>`));
+      });
+      wrap.appendChild(log);
+    } else {
+      wrap.appendChild(el(`<div class="pc-illustrative">Close all three deal exercises correctly in one sitting to log your first deal.</div>`));
+    }
+
+    const resetBtn = el('<button class="pc-checkbtn" style="margin-top:18px;">Reset all progress</button>');
+    resetBtn.onclick = async ()=>{
+      state = { box:{}, quizCorrect:0, quizTotal:0, exCorrect:0, exTotal:0, daysActive:{[todayStr()]:true}, xp:0, exSessionCorrect:{leverage:false,icr:false,cov:false}, dealsByMonth:{}, dealsPassed:0, dealLog:[], promotionFlash:null, caseStudy:null, mentalMath:false };
+      saveState();
+      render();
+    };
+    wrap.appendChild(resetBtn);
+
+    const exportBtn = el('<button class="pc-checkbtn" style="margin-top:18px;margin-left:8px;">Export progress</button>');
+    exportBtn.onclick = ()=>{
+      const dataStr = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(state, null, 2));
+      const a = document.createElement('a');
+      a.href = dataStr; a.download = 'pc-desk-progress.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    };
+    wrap.appendChild(exportBtn);
+
+    const importBtn = el('<button class="pc-checkbtn" style="margin-top:18px;margin-left:8px;">Import progress</button>');
+    const importInput = el('<input type="file" accept="application/json" style="display:none;"/>');
+    importInput.onchange = (e)=>{
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ()=>{
+        try {
+          const imported = JSON.parse(reader.result);
+          state = Object.assign({}, state, imported);
+          saveState();
+          render();
+        } catch(err){
+          alert('That file doesn\'t look like a valid progress export.');
+        }
+      };
+      reader.readAsText(file);
+    };
+    importBtn.onclick = ()=> importInput.click();
+    wrap.appendChild(importBtn);
+    wrap.appendChild(importInput);
+    return wrap;
+  }
+
+  loadState();
+})();
+</script>
